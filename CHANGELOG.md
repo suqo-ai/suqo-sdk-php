@@ -8,7 +8,30 @@ project follows [Semantic Versioning](https://semver.org/) as described in
 
 ## [Unreleased]
 
-_Nothing yet._
+Additive — a **MINOR** change under [VERSIONING.md](VERSIONING.md). Syncs the
+`/api/v1` changes in API v1.6.3. No existing class, method, property type or
+exception parent moves.
+
+### Added
+
+- `DetailResponse::$deliveryId` (`?string`). `webhooks->testDelivery()` now
+  returns the id the test is sent with, which is the `X-SUQO-Delivery-Id` header
+  and the `delivery_id` body field the endpoint receives. Every other
+  `DetailResponse` leaves it null.
+
+### Not yet exposed
+
+- Sub-sellers stay out, as in 1.2.0. The API now has `GET /sub-sellers/`,
+  `POST /sub-sellers/registration/` (a known email answers 202 with a consent
+  request), `POST /sub-sellers/consent/{public_id}/verify/`,
+  `PATCH /sub-sellers/{public_id}/kyc/` (replaces the removed `kyc-resubmit`
+  route, which the SDK never exposed), and the `Suqo-Account` header.
+- `GET`/`PATCH /configurations/notifications/`. It only works with the
+  `Suqo-Account` header, so it waits for sub-sellers.
+- `GET /products/{public_id}/`. It returns the dashboard's product shape (`id`,
+  flat VAT fields, `user`, `plan[].billing_cycles`), not the list's partner
+  shape (`product_id`, `vat`, `plan[].billing_periods`), so `Product` can't
+  decode it. Held until the API settles which shape it returns.
 
 ## [1.2.0] - 2026-11-25
 

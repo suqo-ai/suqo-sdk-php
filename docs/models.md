@@ -125,7 +125,7 @@ properties and `toArray()`.
 | `Customer` | `id` (a `cus_…` public id, not an integer), `buyerPhone`, `buyerEmail`, `fullName`, `address`, `createdAt` |
 | `CreateSubscriptionResponse` | `subscriptionId`, `pbpId`, `status` (`SubscriptionStatus\|string\|null`), `checkoutUrl`, `nextBillingCycle`, `createdAt` |
 | `MessageResponse` | `message` (`string`, non-null, `''` when absent) |
-| `DetailResponse` | `detail` (`string`, non-null, `''` when absent) |
+| `DetailResponse` | `detail` (`string`, non-null, `''` when absent), `deliveryId` (`?string`; set only by `webhooks->testDelivery()`) |
 | `CheckoutSession` | `publicId`, `expiresAt`, `checkoutUrl` |
 | `CheckoutSessionDetail` | `publicId`, `lineItems` (`array`, as it arrived), `customerId`, `sellerDetails` (`?CheckoutSeller`), `returnUrl`, `expiresAt`, `completedAt`, `isExpired` (`?bool`) |
 | `CheckoutSeller` | `id`, `phone`, `businessLogo`, `businessName` |

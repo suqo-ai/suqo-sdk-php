@@ -328,6 +328,16 @@ payload so you can confirm your receiver.
 **Returns** `Suqo\Model\DetailResponse` — `detail`, not `message`, which is why
 it is not a `MessageResponse`.
 
+`deliveryId` is the id the test goes out with: the `X-SUQO-Delivery-Id` header
+and the `delivery_id` body field your endpoint receives. Log it to match this
+call to what your receiver saw.
+
+```php
+$queued = $suqo->webhooks->testDelivery('whk_a1b2c3d4e');
+
+echo $queued->detail, ' ', $queued->deliveryId, PHP_EOL;
+```
+
 The 202 means *queued*, not *delivered*: the delivery itself is asynchronous, so
 a success here says nothing about whether your endpoint accepted it. Watch your
 own logs.

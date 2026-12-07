@@ -182,6 +182,27 @@ final class WebhooksTest extends TransportTestCase
         self::assertStringContainsString('/api/v1/webhooks/whk_a1b2c3d4e/test-delivery/', $client->lastRequest()->url);
     }
 
+    public function testTestDeliveryReadsTheDeliveryId(): void
+    {
+        $client = (new MockHttpClient())->pushJson(202, [
+            'detail' => 'Test webhook enqueued.',
+            'delivery_id' => '8f14e45f-ceea-4e7a-9b1d-2c3a4b5c6d7e',
+        ]);
+
+        $result = (new Webhooks($this->transport($client)))->testDelivery('whk_a1b2c3d4e');
+
+        self::assertSame('8f14e45f-ceea-4e7a-9b1d-2c3a4b5c6d7e', $result->deliveryId);
+    }
+
+    public function testTestDeliveryWithoutADeliveryIdReadsNull(): void
+    {
+        $client = (new MockHttpClient())->pushJson(202, ['detail' => 'Test webhook enqueued.']);
+
+        $result = (new Webhooks($this->transport($client)))->testDelivery('whk_a1b2c3d4e');
+
+        self::assertNull($result->deliveryId);
+    }
+
     public function testTheWebhooksResourceIsWiredOntoTheClient(): void
     {
         $suqo = new \Suqo\SuqoClient(apiKey: self::KEY, httpClient: new MockHttpClient());
