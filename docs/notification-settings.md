@@ -1,0 +1,53 @@
+# Notification settings
+
+`$suqo->notificationSettings` — `Suqo\Resource\NotificationSettings`. Whether
+buyers of the sub-seller you act for get email and SMS notices from your
+integration.
+
+There is one pair of switches for each parent and sub-seller, and both start on.
+They only exist while you act as a sub-seller, so call these on a client built
+with [`withAccount()`](client.md#withaccount). Without an account the API
+answers 400 (`ValidationError`). The sub-seller's own switch is on its dashboard,
+not here.
+
+## The record
+
+`Suqo\Model\NotificationSettings` — `buyerEmailNotificationsEnabled`,
+`buyerSmsNotificationsEnabled` (`?bool`), plus `toArray()`.
+
+## `read`
+
+```php
+public function read(?Cancellation $cancellation = null): NotificationSettings
+```
+
+`GET /api/v1/configurations/notifications/`. The first read creates the pair,
+both on, so it never answers 404.
+
+```php
+$settings = $suqo->withAccount('usr_8c1d2e3f4')->notificationSettings->read();
+```
+
+## `update`
+
+```php
+public function update(
+    NotificationSettingsParams $params,
+    ?Cancellation $cancellation = null,
+): NotificationSettings
+```
+
+`PATCH /api/v1/configurations/notifications/`. Only the switches you set are
+sent.
+
+```php
+use Suqo\Params\NotificationSettingsParams;
+
+$shop = $suqo->withAccount('usr_8c1d2e3f4');
+
+$shop->notificationSettings->update(new NotificationSettingsParams(
+    buyerSmsNotificationsEnabled: false,
+));
+```
+
+**Returns** the settings after the change.

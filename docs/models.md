@@ -132,6 +132,10 @@ properties and `toArray()`.
 | `WebhookEndpoint` | `id` (a `whk_…` public id), `event` (`WebhookEvent\|string\|null`), `endpointUrl`, `isActive` (`?bool`), `createdAt` |
 | `SigningSecret` | `signingSecret` (`string`, non-null) |
 | `PlanChangeQuote` | `type`, `basis`, `currentDailyRate`, `newDailyRate`, `remainingDays` / `amountDue` / `daysAdded` (`?int`), `newExpiryDate`, `checkoutSessionId`, `checkoutUrl` |
+| `SubSeller` | `id` (a `usr_…` public id), `email`, `legalBusinessName`, `kyc` (`?SubSellerKyc`), `createdAt` |
+| `SubSellerKyc` | `status`, `rejectionReason` (plain text, only while `KYC_RE_VERIFICATION`), `resubmittedAt`, `verifiedAt` |
+| `SubSellerConsent` | `consentId`, `detail` (`string`, non-null) |
+| `NotificationSettings` | `buyerEmailNotificationsEnabled`, `buyerSmsNotificationsEnabled` (`?bool`) |
 | `Payout` | `payoutId` (a `PYT-…` public id), `status`, `amount`, `providerCharge`, `suqoPlatformFee`, `smsCharge`, `netAmount`, `requestedDate`, `paidDate`, `receiptUrl` |
 | `BankAccount` | `id` (`?int`), `bankName`, `accountName`, `branch`, `accountNumberMasked`, `verifiedAt`, `createdAt`, `updatedAt` |
 | `PaymentMethod` | `companyId`, `paymentTypeId`, `paymentType`, `alias`, `logo`, `order` (`?int`), `isActive` / `isConfigured` / `isVerified` (`?bool`), `fee` |
@@ -505,6 +509,42 @@ wire names, sent verbatim. There is no `extra`: the whole body already is one.
 ### `ByopFeeParams`
 
 `processingFee` (`?string`) — always sent; `null` clears the fee.
+
+### `SubSellerRegistrationParams`
+
+`email`, `legalBusinessName`, `contactPersonName`, `businessAddress`,
+`taxDocumentType` (`pan` or `vat`), `number` (at least 9 characters) — required
+`string`s — and `registrationDocument` (`Upload`, required). `phone` (`?string`)
+and `businessLogo` (`?Upload`) are optional. `toWire()` returns the form fields,
+which are sent as `multipart/form-data`.
+
+### `SubSellerKycParams`
+
+The same KYC fields as `SubSellerRegistrationParams` without `email` or `phone`,
+all optional. Only what you set is sent, and the API refuses an empty one with
+400.
+
+### `Upload`
+
+A file for a `multipart/form-data` field: `contents`, `filename` and
+`contentType` (`string`s). Its contents are read into memory when it is built.
+
+```php
+use Suqo\Params\Upload;
+
+$document = Upload::fromPath('/srv/kyc/pan.pdf');               // application/pdf
+$logo = Upload::fromString($bytes, 'logo.png');                 // image/png
+```
+
+`fromPath(string $path, ?string $filename = null, ?string $contentType = null)`
+throws `SuqoConfigError` when the file can't be read. The content type comes from
+the extension (`pdf`, `png`, `jpg`/`jpeg`, `webp`), else
+`application/octet-stream`. The API checks the bytes themselves.
+
+### `NotificationSettingsParams`
+
+`buyerEmailNotificationsEnabled`, `buyerSmsNotificationsEnabled` (`?bool`). Only
+what you set is sent.
 
 ### Inspecting what will be sent
 

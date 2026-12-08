@@ -13,9 +13,11 @@ use Suqo\Resource\BankAccounts;
 use Suqo\Resource\Byop;
 use Suqo\Resource\CheckoutSessions;
 use Suqo\Resource\Customers;
+use Suqo\Resource\NotificationSettings;
 use Suqo\Resource\Payouts;
 use Suqo\Resource\Products;
 use Suqo\Resource\Subscriptions;
+use Suqo\Resource\SubSellers;
 use Suqo\Resource\Webhooks;
 
 /**
@@ -58,6 +60,18 @@ final class SuqoClient
     /** Bring-your-own-payment: payment methods, gateway credentials and fees. */
     public readonly Byop $byop;
 
+    /**
+     * The businesses this account acts for. Managed by the key's own account
+     * only: refused on a client built with {@see self::withAccount()}.
+     */
+    public readonly SubSellers $subSellers;
+
+    /**
+     * Buyer-notification settings for the sub-seller this client acts as. Needs
+     * a client built with {@see self::withAccount()}.
+     */
+    public readonly NotificationSettings $notificationSettings;
+
     private readonly Transport $transport;
 
     /**
@@ -71,6 +85,9 @@ final class SuqoClient
      * @param int|null                     $maxRetries  Defaults to 2.
      * @param LogLevel|string|null         $logLevel    Defaults to $SUQO_LOG, else warn.
      * @param HttpClientInterface|null     $httpClient  Defaults to cURL.
+     * @param string|null                  $account     A sub-seller's `usr_…`
+     *        id to act as, sent as the `Suqo-Account` header on every request.
+     *        Null acts as the key's own account.
      *
      * @throws Exception\SuqoConfigError
      */
@@ -81,6 +98,7 @@ final class SuqoClient
         ?int $maxRetries = null,
         LogLevel|string|null $logLevel = null,
         ?HttpClientInterface $httpClient = null,
+        ?string $account = null,
     ) {
         $this->config = Config::resolve(
             $apiKey,
@@ -89,6 +107,7 @@ final class SuqoClient
             $maxRetries,
             $logLevel,
             $httpClient,
+            $account,
         );
 
         $logger = new Logger($this->config->logLevel);
@@ -108,6 +127,35 @@ final class SuqoClient
         $this->payouts = new Payouts($this->transport);
         $this->bankAccounts = new BankAccounts($this->transport);
         $this->byop = new Byop($this->transport);
+        $this->subSellers = new SubSellers($this->transport);
+        $this->notificationSettings = new NotificationSettings($this->transport);
+    }
+
+    /**
+     * A new client with the same key and options that acts as one of your
+     * sub-sellers: every request carries its `usr_…` id as the `Suqo-Account`
+     * header. Null acts as the key's own account again. This client is left
+     * unchanged.
+     *
+     * ```php
+     * $shop = $suqo->withAccount('usr_a1b2c3d4e');
+     * $page = $shop->subscriptions->list();
+     * ```
+     *
+     * @throws Exception\SuqoConfigError On a blank id, or one with control
+     *         characters.
+     */
+    public function withAccount(?string $account): self
+    {
+        return new self(
+            apiKey: $this->config->apiKey,
+            environment: $this->config->environment,
+            timeout: $this->config->timeout,
+            maxRetries: $this->config->maxRetries,
+            logLevel: $this->config->logLevel,
+            httpClient: $this->config->httpClient,
+            account: $account,
+        );
     }
 
     /**

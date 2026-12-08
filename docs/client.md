@@ -1,7 +1,7 @@
 # The client
 
 `Suqo\SuqoClient` is the whole entry point: construct it, then reach a resource
-through one of its four readonly properties. It is `final`, and it exposes resources
+through one of its readonly properties. It is `final`, and it exposes resources
 and nothing else — no request method, no header hook, no mutable state.
 
 ```php
@@ -20,10 +20,11 @@ public function __construct(
     ?int $maxRetries = null,
     LogLevel|string|null $logLevel = null,
     ?HttpClientInterface $httpClient = null,
+    ?string $account = null,
 )
 ```
 
-Resolves and validates configuration, then wires the transport and the three
+Resolves and validates configuration, then wires the transport and the
 resources. No network request is made.
 
 | Parameter | Type | Default | Notes |
@@ -34,10 +35,12 @@ resources. No network request is made.
 | `maxRetries` | `?int` | `2` | Retries *after* the first attempt, so `2` means three attempts. Must be zero or greater. |
 | `logLevel` | `LogLevel\|string\|null` | `$SUQO_LOG`, else `warn` | `debug`, `info`, `warn`, `error`, `off`. |
 | `httpClient` | `?HttpClientInterface` | `new CurlHttpClient()` | See [http.md](http.md#injecting-a-client). |
+| `account` | `?string` | `null` | A sub-seller's `usr_…` id. Every request carries it as the `Suqo-Account` header, so the client acts as that sub-seller. See [`withAccount`](#withaccount). |
 
 **Throws** `Suqo\Exception\SuqoConfigError` — a missing or malformed key, an
 `environment` that disagrees with the key prefix, an unparseable `environment` or
-`logLevel` string, `timeout <= 0`, or `maxRetries < 0`. It extends `SuqoError`,
+`logLevel` string, `timeout <= 0`, `maxRetries < 0`, or an `account` that is
+blank or holds a control character. It extends `SuqoError`,
 so a `catch (SuqoError)` does catch it.
 
 ```php
@@ -67,8 +70,37 @@ construction — the environment is not the caller's call site. An unrecognised
 | `$suqo->payouts` | `Resource\Payouts` | See [payouts.md](payouts.md). |
 | `$suqo->bankAccounts` | `Resource\BankAccounts` | See [bank-accounts.md](bank-accounts.md). |
 | `$suqo->byop` | `Resource\Byop` | See [byop.md](byop.md). |
+| `$suqo->subSellers` | `Resource\SubSellers` | See [sub-sellers.md](sub-sellers.md). |
+| `$suqo->notificationSettings` | `Resource\NotificationSettings` | See [notification-settings.md](notification-settings.md). |
 
 All are `readonly`. The `Transport` behind them is private by design.
+
+## `withAccount`
+
+```php
+public function withAccount(?string $account): SuqoClient
+```
+
+A new client with the same key and options that acts as one of your sub-sellers.
+Every request it sends, next-page links included, carries `$account` as the
+`Suqo-Account` header. `null` gives a client that acts as the key's own account
+again. The client you call it on is not changed.
+
+```php
+$shop = $suqo->withAccount('usr_8c1d2e3f4');
+
+$shop->subscriptions->list();                 // the sub-seller's subscriptions
+$suqo->subscriptions->list();                 // still your own
+```
+
+The API decides what acting as a sub-seller means. Its customers, subscriptions,
+checkout sessions, webhooks, payouts and bank accounts are kept separately for
+each parent that acts for it, so you see only your own rows. `subSellers` calls
+are refused with 403 on such a client: only the key's own account manages
+sub-sellers. An id that isn't one of your active sub-sellers is also a 403.
+
+**Throws** `SuqoConfigError` on a blank id, or one that holds a control
+character such as a line break.
 
 ## `SuqoClient::verifyWebhook`
 
@@ -101,6 +133,7 @@ constructor. The only way to build one is `Config::resolve()`, which
 | `maxRetries` | `int` | |
 | `logLevel` | `LogLevel` | |
 | `httpClient` | `HttpClientInterface` | |
+| `account` | `?string` | The sub-seller acted as, or `null`. |
 
 ```php
 echo $suqo->config->environment->value;   // "sandbox"
@@ -117,6 +150,7 @@ public static function resolve(
     ?int $maxRetries = null,
     LogLevel|string|null $logLevel = null,
     ?HttpClientInterface $httpClient = null,
+    ?string $account = null,
 ): self
 ```
 
@@ -135,6 +169,11 @@ Resolution order:
 5. `logLevel` argument, else `$SUQO_LOG` (case-insensitive, trimmed, unrecognised
    ignored), else `LogLevel::Warn`.
 6. `httpClient` argument, else a fresh `CurlHttpClient`.
+7. `account` is trimmed; blank, or holding a control character →
+   `SuqoConfigError`.
+
+`$config->withAccount(?string $account)` returns the same configuration acting as
+another account, with the same check.
 
 ```php
 use Suqo\Config;

@@ -542,9 +542,73 @@ $suqo->byop->updateFee($paymentTypeId, new ByopFeeParams('1.75'));   // null cle
 Credentials are checked against the gateway in the background — read
 `isVerified` on `paymentMethods()` afterwards.
 
+## Sub-sellers
+
+_Full reference: [docs/sub-sellers.md](docs/sub-sellers.md). Runnable:
+[examples/manage_sub_sellers.php](examples/manage_sub_sellers.php)._
+
+Businesses your account acts for. Register a new one with its KYC, or ask one
+already on SUQO for consent. Then act as it with `withAccount()`. That returns a
+new client whose every request carries the `Suqo-Account` header.
+
+```php
+use Suqo\Model\SubSellerConsent;
+use Suqo\Params\SubSellerRegistrationParams;
+use Suqo\Params\Upload;
+
+$result = $suqo->subSellers->register(new SubSellerRegistrationParams(
+    email: 'tea@example.com',
+    legalBusinessName: 'Himalayan Tea Pvt. Ltd.',
+    contactPersonName: 'Sita Sharma',
+    businessAddress: 'Ilam, Koshi',
+    taxDocumentType: 'pan',                            // or 'vat'
+    number: '123456789',
+    registrationDocument: Upload::fromPath('/srv/kyc/pan.pdf'),
+));
+
+if ($result instanceof SubSellerConsent) {
+    // The email is already on SUQO: the business got a code by email.
+    $result = $suqo->subSellers->verifyConsent($result->consentId, '482913');
+}
+
+$shop = $suqo->withAccount($result->id);              // usr_…
+$shop->customers->list();                             // its customers, as seen by you
+
+foreach ($suqo->subSellers->autoPaging() as $sub) {
+    echo $sub->id, ' ', $sub->kyc?->status, PHP_EOL; // KYC_VERIFICATION_PENDING, …
+}
+```
+
+A new business stays `KYC_VERIFICATION_PENDING`, and its billing endpoints are
+blocked until SUQO approves it. After a rejection, `resubmitKyc()` sends the
+fields again. `subSellers` calls themselves are refused on a `withAccount()`
+client.
+
+## Notification settings
+
+_Full reference: [docs/notification-settings.md](docs/notification-settings.md).
+Runnable:
+[examples/manage_notification_settings.php](examples/manage_notification_settings.php)._
+
+Whether buyers of a sub-seller you act for get email and SMS notices from your
+integration. Both are on until changed, and they only exist on a
+`withAccount()` client.
+
+```php
+use Suqo\Params\NotificationSettingsParams;
+
+$shop = $suqo->withAccount('usr_8c1d2e3f4');
+
+$shop->notificationSettings->update(new NotificationSettingsParams(
+    buyerSmsNotificationsEnabled: false,
+));
+
+echo $shop->notificationSettings->read()->buyerEmailNotificationsEnabled ? 'email on' : 'email off';
+```
+
 ## Examples
 
-Ten runnable scripts in [examples/](examples/). Each takes the key from
+Twelve runnable scripts in [examples/](examples/). Each takes the key from
 `$SUQO_API_KEY`, so none of them needs editing:
 
 | Script                                                      | What it shows                                                                                                    |
@@ -559,6 +623,8 @@ Ten runnable scripts in [examples/](examples/). Each takes the key from
 | [manage_bank_account.php](examples/manage_bank_account.php) | Adds a bank account and emails its code, or verifies it with the code you pass.                                 |
 | [request_payout.php](examples/request_payout.php)           | Requests a payout, reports why when it is refused, and lists past payouts.                                       |
 | [manage_byop.php](examples/manage_byop.php)                 | Lists payment methods with their BYOP state, and sets a processing fee on one.                                   |
+| [manage_sub_sellers.php](examples/manage_sub_sellers.php)   | Lists sub-sellers and their KYC, asks a business for consent and verifies its code, acts as one.                 |
+| [manage_notification_settings.php](examples/manage_notification_settings.php) | Reads, and turns on or off, a sub-seller's buyer email and SMS notices.                       |
 
 ```bash
 SUQO_API_KEY=su_test_key_… php examples/list_products.php
