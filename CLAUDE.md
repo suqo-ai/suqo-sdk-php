@@ -1,0 +1,37 @@
+# Claude instructions — suqo-sdk-php
+
+## Syncing with be-suqo `/api/v1`
+
+Every new or changed route ships complete in the same PR. A route is not done
+until all of these are true:
+
+1. **Code**:
+   - `Endpoints.php` holds a const or template plus its interpolator (no URL
+     literals anywhere else).
+   - Params classes have `toWire()`, models have `fromWire()`, and a Resource
+     method calls the endpoint.
+2. **Tests**: `tests/Unit/<Resource>Test.php` covers the route, method, body,
+   decoding and every response shape.
+3. **Example**: every route has a call in a runnable script under `examples/`.
+   - A new resource gets a new script.
+   - A new method on an existing resource extends that resource's script. When
+     a script covers several routes, give each route its own subcommand.
+   - A route that needs files or creates real records still gets an example,
+     taking the path or IDs as arguments.
+   - `php -l` passes, and usage errors exit non-zero without a network call.
+4. **Documentation**:
+   - `docs/<resource>.md`: the method section, a link to the runnable example
+     at the top, and a "Run it" row per operation when the script has
+     subcommands.
+   - `docs/README.md`: a Method map row, plus a Pages row for a new resource.
+   - `docs/models.md`: the new models and params.
+   - `docs/client.md`: client properties and options.
+   - `docs/http.md`: transport, header or endpoint changes.
+   - Root `README.md`: a quick-start section for a new resource, a row in the
+     Examples table, and a run command.
+   - `CHANGELOG.md`: an entry under `[Unreleased]`, marked MINOR unless a
+     breaking case was flagged.
+5. **Gates**: `composer test`, `composer invariants` and `composer lint` all
+   pass.
+
+Never mark a route "covered" in a PR description if any step above is missing.
