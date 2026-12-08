@@ -31,7 +31,16 @@ until all of these are true:
      Examples table, and a run command.
    - `CHANGELOG.md`: an entry under `[Unreleased]`, marked MINOR unless a
      breaking case was flagged.
-5. **Gates**: `composer test`, `composer invariants` and `composer lint` all
+5. **Playground**: every route can be driven from `examples/playground/`.
+   - Add a form or action on the resource's page, or a new page for a new
+     resource. Wire the route in `index.php`, add a nav entry in
+     `views/layout.php`, and add a row to the dashboard table.
+   - Add a row to the "What's on each page" table in
+     `examples/playground/README.md`.
+   - Check every page with a fake `HttpClientInterface` in a scratch copy. Load
+     each page and post each form: no PHP warnings, and the expected requests
+     go out.
+6. **Gates**: `composer test`, `composer invariants` and `composer lint` all
    pass.
 
 Never mark a route "covered" in a PR description if any step above is missing.
