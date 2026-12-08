@@ -12,7 +12,12 @@ $nav = [
     '/subscriptions/new' => 'Create',
     '/checkout' => 'Checkout',
     '/customers' => 'Customers',
-    '/endpoints' => 'Endpoints',
+    '/payouts' => 'Payouts',
+    '/bank-accounts' => 'Bank accounts',
+    '/byop' => 'BYOP',
+    '/sub-sellers' => 'Sub-sellers',
+    '/notifications' => 'Notifications',
+    '/webhooks' => 'Webhooks',
     '/webhook' => 'Verify',
 ];
 
@@ -115,6 +120,13 @@ form.inline button { width: auto; padding: 8px 14px; }
         <span class="session">
             <span class="env <?= e($env) ?>"><?= e($env) ?></span>
             <code><?= e(maskedKey()) ?></code>
+            <?php if (actingAccount() !== null) { ?>
+                <span class="pill" title="Every request carries the Suqo-Account header">acting as <?= e(actingAccount()) ?></span>
+                <form method="post" action="/act/stop" style="width:auto">
+                    <?= csrfField() ?>
+                    <button class="ghost" type="submit">Stop acting</button>
+                </form>
+            <?php } ?>
             <form method="post" action="/disconnect" style="width:auto">
                 <?= csrfField() ?>
                 <button class="ghost" type="submit">Disconnect</button>

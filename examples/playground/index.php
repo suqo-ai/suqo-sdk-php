@@ -19,6 +19,11 @@ require __DIR__ . '/bootstrap.php';
 use Suqo\Config;
 use Suqo\Exception\SuqoConfigError;
 use Suqo\Model\WebhookEvent;
+use Suqo\Model\SubSellerConsent;
+use Suqo\Params\BankAccountParams;
+use Suqo\Params\BankAccountUpdateParams;
+use Suqo\Params\ByopCredentialsParams;
+use Suqo\Params\ByopFeeParams;
 use Suqo\Params\CheckoutItem;
 use Suqo\Params\CreateCheckoutSessionParams;
 use Suqo\Params\CreateSubscriptionParams;
@@ -27,6 +32,10 @@ use Suqo\Params\CustomerCreateParams;
 use Suqo\Params\CustomerInput;
 use Suqo\Params\CustomerShipping;
 use Suqo\Params\CustomerUpdateParams;
+use Suqo\Params\NotificationSettingsParams;
+use Suqo\Params\PlanChangeParams;
+use Suqo\Params\SubSellerKycParams;
+use Suqo\Params\SubSellerRegistrationParams;
 use Suqo\Params\UpdateBillingCycleParams;
 use Suqo\Params\WebhookParams;
 use Suqo\Params\WebhookUpdateParams;
@@ -475,15 +484,15 @@ switch ($route) {
 
         // no break — view() exits.
 
-    case 'GET /endpoints':
+    case 'GET /webhooks':
         [$webhooks, $error] = attempt(static fn (SuqoClient $suqo) => $suqo->webhooks->list());
         [$secret] = attempt(static fn (SuqoClient $suqo) => $suqo->webhooks->secret());
 
-        view('endpoints', ['webhooks' => $webhooks ?? [], 'secret' => $secret, 'error' => $error]);
+        view('webhooks', ['webhooks' => $webhooks ?? [], 'secret' => $secret, 'error' => $error]);
 
         // no break — view() exits.
 
-    case 'POST /endpoints':
+    case 'POST /webhooks':
         assertCsrf();
 
         $event = post('event');
@@ -491,7 +500,7 @@ switch ($route) {
 
         if ($event === null || $endpointUrl === null) {
             flash('error', 'An event and an https endpoint URL are both required.');
-            redirect('/endpoints');
+            redirect('/webhooks');
         }
 
         $params = new WebhookParams(
@@ -509,9 +518,9 @@ switch ($route) {
             flash('ok', sprintf('Registered %s for %s.', $webhook->id ?? '-', $endpointUrl));
         }
 
-        redirect('/endpoints');
+        redirect('/webhooks');
 
-    case 'POST /endpoints/toggle':
+    case 'POST /webhooks/toggle':
         assertCsrf();
 
         $id = post('webhook_id');
@@ -519,7 +528,7 @@ switch ($route) {
 
         if ($id === null) {
             flash('error', 'A webhook id (whk_…) is required.');
-            redirect('/endpoints');
+            redirect('/webhooks');
         }
 
         // The whole body is {"is_active": …}: PATCH sends only what was set.
@@ -535,16 +544,16 @@ switch ($route) {
             flash('ok', sprintf('%s is now %s.', $webhook->id ?? '-', ($webhook->isActive ?? false) ? 'active' : 'paused'));
         }
 
-        redirect('/endpoints');
+        redirect('/webhooks');
 
-    case 'POST /endpoints/test':
+    case 'POST /webhooks/test':
         assertCsrf();
 
         $id = post('webhook_id');
 
         if ($id === null) {
             flash('error', 'A webhook id (whk_…) is required.');
-            redirect('/endpoints');
+            redirect('/webhooks');
         }
 
         [$result, $error] = attempt(static fn (SuqoClient $suqo) => $suqo->webhooks->testDelivery($id));
@@ -552,20 +561,21 @@ switch ($route) {
         if ($error !== null) {
             flash('error', describeError($error));
         } elseif ($result !== null) {
-            // 202 means queued, not delivered.
-            flash('ok', $result->detail);
+            // 202 means queued, not delivered. deliveryId is the
+            // X-SUQO-Delivery-Id the endpoint will receive.
+            flash('ok', sprintf('%s Delivery id: %s', $result->detail, $result->deliveryId ?? '-'));
         }
 
-        redirect('/endpoints');
+        redirect('/webhooks');
 
-    case 'POST /endpoints/delete':
+    case 'POST /webhooks/delete':
         assertCsrf();
 
         $id = post('webhook_id');
 
         if ($id === null) {
             flash('error', 'A webhook id (whk_…) is required.');
-            redirect('/endpoints');
+            redirect('/webhooks');
         }
 
         [, $error] = attempt(static function (SuqoClient $suqo) use ($id): bool {
@@ -580,7 +590,455 @@ switch ($route) {
             flash('ok', sprintf('Deleted %s. Past delivery records are kept.', $id));
         }
 
-        redirect('/endpoints');
+        redirect('/webhooks');
+
+    case 'GET /endpoints':
+        // The page was renamed; keep old bookmarks working.
+        redirect('/webhooks');
+
+    case 'POST /act':
+        assertCsrf();
+
+        $account = post('account');
+
+        if ($account === null) {
+            flash('error', 'A sub-seller id (usr_…) is required.');
+            redirect('/sub-sellers');
+        }
+
+        try {
+            // withAccount() validates the id offline: blank or a control
+            // character raises SuqoConfigError before any request.
+            client(asOwner: true)->withAccount($account);
+        } catch (SuqoConfigError $e) {
+            flash('error', $e->getMessage());
+            redirect('/sub-sellers');
+        }
+
+        $_SESSION[ACCOUNT_KEY] = $account;
+        flash('ok', sprintf('Acting as %s: every request now carries the Suqo-Account header.', $account));
+        redirect('/customers');
+
+    case 'POST /act/stop':
+        assertCsrf();
+        unset($_SESSION[ACCOUNT_KEY]);
+        flash('info', 'Back to the key\'s own account.');
+        redirect('/sub-sellers');
+
+    case 'POST /subscriptions/change':
+        assertCsrf();
+
+        $id = post('subscription_id');
+
+        if ($id === null) {
+            flash('error', 'A subscription id is required.');
+            redirect('/subscriptions');
+        }
+
+        $pbpId = post('pbp_id');
+        $inlineName = post('item_name');
+        $inlineAmount = post('item_amount');
+
+        if ($pbpId !== null) {
+            $params = PlanChangeParams::billingPeriod($pbpId);
+        } elseif ($inlineName !== null && $inlineAmount !== null) {
+            $params = PlanChangeParams::inline(
+                name: $inlineName,
+                amount: $inlineAmount,
+                intervalType: post('item_interval_type') ?? 'month',
+                intervalCount: (int) (post('item_interval_count') ?? '1'),
+            );
+        } else {
+            flash('error', 'Give a pbp_id, or an inline name and amount.');
+            redirect('/subscriptions/view?id=' . urlencode($id));
+        }
+
+        $apply = post('action') === 'apply';
+
+        [$quote, $changeError] = attempt(
+            static fn (SuqoClient $suqo) => $apply
+                ? $suqo->subscriptions->change($id, $params)
+                : $suqo->subscriptions->changePreview($id, $params),
+        );
+        [$subscription, $error] = attempt(static fn (SuqoClient $suqo) => $suqo->subscriptions->read($id));
+
+        view('subscription', [
+            'subscription' => $subscription,
+            'error' => $changeError ?? $error,
+            'id' => $id,
+            'quote' => $quote,
+            'applied' => $apply,
+            'sent' => $params->toWire(),
+        ]);
+
+        // no break — view() exits.
+
+    case 'GET /payouts':
+        $page = queryInt('page');
+        $lookup = query('id');
+        $detail = null;
+        $detailError = null;
+
+        if ($lookup !== null) {
+            [$detail, $detailError] = attempt(static fn (SuqoClient $suqo) => $suqo->payouts->read($lookup));
+        }
+
+        [$pageObject, $error] = attempt(static fn (SuqoClient $suqo) => $suqo->payouts->list(page: $page));
+
+        view('payouts', [
+            'pageObject' => $pageObject,
+            'error' => $detailError ?? $error,
+            'page' => $page ?? 1,
+            'detail' => $detail,
+        ]);
+
+        // no break — view() exits.
+
+    case 'POST /payouts':
+        assertCsrf();
+
+        [$payout, $error] = attempt(static fn (SuqoClient $suqo) => $suqo->payouts->create());
+
+        if ($error !== null) {
+            // The 400 names its reason in a `code` field:
+            // pending_payout_request_exists, bank_account_not_verified, …
+            flash('error', describeError($error) . ' code: ' . ($error->fieldErrors['code'][0] ?? '-'));
+            redirect('/payouts');
+        }
+
+        flash('ok', sprintf('Requested %s, net %s.', $payout?->payoutId ?? '-', $payout?->netAmount ?? '-'));
+        redirect('/payouts?id=' . urlencode($payout?->payoutId ?? ''));
+
+    case 'GET /bank-accounts':
+        $lookup = queryInt('id');
+        $detail = null;
+        $detailError = null;
+
+        if ($lookup !== null) {
+            [$detail, $detailError] = attempt(static fn (SuqoClient $suqo) => $suqo->bankAccounts->read($lookup));
+        }
+
+        [$accounts, $error] = attempt(static fn (SuqoClient $suqo) => $suqo->bankAccounts->list());
+
+        view('bank-accounts', [
+            'accounts' => $accounts ?? [],
+            'error' => $detailError ?? $error,
+            'detail' => $detail,
+        ]);
+
+        // no break — view() exits.
+
+    case 'POST /bank-accounts':
+        assertCsrf();
+
+        $bankName = post('bank_name');
+        $accountName = post('account_name');
+        $accountNumber = post('account_number');
+        $branch = post('branch');
+
+        if ($bankName === null || $accountName === null || $accountNumber === null || $branch === null) {
+            flash('error', 'Bank, account name, account number and branch are all required.');
+            redirect('/bank-accounts');
+        }
+
+        [$account, $error] = attempt(static fn (SuqoClient $suqo) => $suqo->bankAccounts->create(
+            new BankAccountParams(
+                bankName: $bankName,
+                accountName: $accountName,
+                accountNumber: $accountNumber,
+                branch: $branch,
+            ),
+        ));
+
+        if ($error !== null) {
+            flash('error', describeError($error));
+        } elseif ($account !== null) {
+            flash('ok', sprintf('Added account %d, unverified. Send its code, then verify.', $account->id ?? 0));
+        }
+
+        redirect('/bank-accounts');
+
+    case 'POST /bank-accounts/otp':
+        assertCsrf();
+
+        $id = post('account_id');
+
+        if ($id === null || !ctype_digit($id)) {
+            flash('error', 'A bank account id (an integer) is required.');
+            redirect('/bank-accounts');
+        }
+
+        [$result, $error] = attempt(static fn (SuqoClient $suqo) => $suqo->bankAccounts->sendOtp((int) $id));
+
+        flash($error !== null ? 'error' : 'ok', $error !== null ? describeError($error) : ($result?->detail ?? ''));
+        redirect('/bank-accounts');
+
+    case 'POST /bank-accounts/update':
+        assertCsrf();
+
+        $id = post('account_id');
+        $code = post('code');
+
+        if ($id === null || !ctype_digit($id) || $code === null || !ctype_digit($code)) {
+            flash('error', 'The account id and the emailed 6-digit code are both required.');
+            redirect('/bank-accounts');
+        }
+
+        // Only the fields filled in are sent beside the code.
+        $params = new BankAccountUpdateParams(
+            code: (int) $code,
+            bankName: post('bank_name'),
+            accountName: post('account_name'),
+            accountNumber: post('account_number'),
+            branch: post('branch'),
+        );
+
+        [$account, $error] = attempt(static fn (SuqoClient $suqo) => $suqo->bankAccounts->update((int) $id, $params));
+
+        if ($error !== null) {
+            flash('error', describeError($error));
+        } elseif ($account !== null) {
+            flash('ok', sprintf('Account %d verified at %s.', $account->id ?? 0, $account->verifiedAt ?? '-'));
+        }
+
+        redirect('/bank-accounts?id=' . urlencode($id));
+
+    case 'POST /bank-accounts/delete':
+        assertCsrf();
+
+        $id = post('account_id');
+
+        if ($id === null || !ctype_digit($id)) {
+            flash('error', 'A bank account id (an integer) is required.');
+            redirect('/bank-accounts');
+        }
+
+        [, $error] = attempt(static function (SuqoClient $suqo) use ($id): bool {
+            $suqo->bankAccounts->delete((int) $id);
+
+            return true;
+        });
+
+        flash($error !== null ? 'error' : 'ok', $error !== null ? describeError($error) : sprintf('Deleted account %s.', $id));
+        redirect('/bank-accounts');
+
+    case 'GET /byop':
+        [$methods, $error] = attempt(static fn (SuqoClient $suqo) => $suqo->byop->paymentMethods());
+
+        view('byop', ['methods' => $methods ?? [], 'error' => $error]);
+
+        // no break — view() exits.
+
+    case 'POST /byop/credentials':
+        assertCsrf();
+
+        $paymentTypeId = post('payment_type_id');
+        $fields = json_decode((string) post('fields'), true);
+
+        if ($paymentTypeId === null || !is_array($fields) || $fields === [] || array_is_list($fields)) {
+            flash('error', 'Pick a payment method and give its credential fields as a JSON object.');
+            redirect('/byop');
+        }
+
+        [$result, $error] = attempt(static fn (SuqoClient $suqo) => $suqo->byop->updateCredentials(
+            $paymentTypeId,
+            new ByopCredentialsParams($fields),
+        ));
+
+        flash(
+            $error !== null ? 'error' : 'ok',
+            $error !== null ? describeError($error) : ($result?->detail ?? '') . ' Checked in the background: reload to see is_verified.',
+        );
+        redirect('/byop');
+
+    case 'POST /byop/fee':
+        assertCsrf();
+
+        $paymentTypeId = post('payment_type_id');
+
+        if ($paymentTypeId === null) {
+            flash('error', 'Pick a payment method.');
+            redirect('/byop');
+        }
+
+        // Blank clears the fee: processing_fee is always sent, null included.
+        $fee = post('processing_fee');
+
+        [$result, $error] = attempt(static fn (SuqoClient $suqo) => $suqo->byop->updateFee(
+            $paymentTypeId,
+            new ByopFeeParams($fee),
+        ));
+
+        flash(
+            $error !== null ? 'error' : 'ok',
+            $error !== null ? describeError($error) : sprintf('Processing fee is now %s.', $result?->processingFee ?? 'cleared'),
+        );
+        redirect('/byop');
+
+    case 'GET /sub-sellers':
+        // Sub-sellers are managed by the key's own account only: the API
+        // refuses these calls under Suqo-Account, so they skip the header.
+        [$subs, $error] = attempt(static function (SuqoClient $suqo): array {
+            $collected = [];
+
+            foreach ($suqo->subSellers->autoPaging() as $sub) {
+                $collected[] = $sub;
+
+                if (count($collected) >= 200) {
+                    break;
+                }
+            }
+
+            return $collected;
+        }, asOwner: true);
+
+        view('sub-sellers', ['subs' => $subs ?? [], 'error' => $error]);
+
+        // no break — view() exits.
+
+    case 'POST /sub-sellers/register':
+        assertCsrf();
+
+        $document = uploaded('registration_document');
+        $required = ['email', 'legal_business_name', 'contact_person_name', 'business_address', 'tax_document_type', 'number'];
+        $missing = array_values(array_filter($required, static fn (string $field): bool => post($field) === null));
+
+        if ($missing !== [] || $document === null) {
+            flash('error', 'Required: ' . implode(', ', [...$missing, ...($document === null ? ['registration_document'] : [])]) . '.');
+            redirect('/sub-sellers');
+        }
+
+        $params = new SubSellerRegistrationParams(
+            email: (string) post('email'),
+            legalBusinessName: (string) post('legal_business_name'),
+            contactPersonName: (string) post('contact_person_name'),
+            businessAddress: (string) post('business_address'),
+            taxDocumentType: (string) post('tax_document_type'),
+            number: (string) post('number'),
+            registrationDocument: $document,
+            phone: post('phone'),
+            businessLogo: uploaded('business_logo'),
+        );
+
+        [$result, $error] = attempt(static fn (SuqoClient $suqo) => $suqo->subSellers->register($params), asOwner: true);
+
+        if ($error !== null) {
+            flash('error', describeError($error));
+        } elseif ($result instanceof SubSellerConsent) {
+            // The email is already on SUQO: nothing was created.
+            flash('info', sprintf('%s Consent id: %s', $result->detail, $result->consentId ?? '-'));
+            $_SESSION['suqo_consent'] = $result->consentId;
+        } elseif ($result !== null) {
+            flash('ok', sprintf('Registered %s, KYC %s.', $result->id ?? '-', $result->kyc?->status ?? '-'));
+        }
+
+        redirect('/sub-sellers');
+
+    case 'POST /sub-sellers/consent':
+        assertCsrf();
+
+        $email = post('email');
+
+        if ($email === null) {
+            flash('error', 'An email is required.');
+            redirect('/sub-sellers');
+        }
+
+        [$consent, $error] = attempt(static fn (SuqoClient $suqo) => $suqo->subSellers->requestConsent($email), asOwner: true);
+
+        if ($error !== null) {
+            flash('error', describeError($error));
+        } elseif ($consent !== null) {
+            // The same answer whether or not the email belongs to a business.
+            flash('info', sprintf('%s Consent id: %s', $consent->detail, $consent->consentId ?? '-'));
+            $_SESSION['suqo_consent'] = $consent->consentId;
+        }
+
+        redirect('/sub-sellers');
+
+    case 'POST /sub-sellers/verify':
+        assertCsrf();
+
+        $consentId = post('consent_id');
+        $code = post('code');
+
+        if ($consentId === null || $code === null) {
+            flash('error', 'The consent id and the code the business gave you are both required.');
+            redirect('/sub-sellers');
+        }
+
+        [$sub, $error] = attempt(static fn (SuqoClient $suqo) => $suqo->subSellers->verifyConsent($consentId, $code), asOwner: true);
+
+        if ($error !== null) {
+            flash('error', describeError($error));
+        } elseif ($sub !== null) {
+            unset($_SESSION['suqo_consent']);
+            flash('ok', sprintf('You now act for %s (%s).', $sub->id ?? '-', $sub->legalBusinessName ?? $sub->email ?? '-'));
+        }
+
+        redirect('/sub-sellers');
+
+    case 'POST /sub-sellers/kyc':
+        assertCsrf();
+
+        $id = post('sub_seller_id');
+
+        if ($id === null) {
+            flash('error', 'A sub-seller id (usr_…) is required.');
+            redirect('/sub-sellers');
+        }
+
+        // Only what is filled in is sent; the API refuses an empty one.
+        $params = new SubSellerKycParams(
+            legalBusinessName: post('legal_business_name'),
+            contactPersonName: post('contact_person_name'),
+            businessAddress: post('business_address'),
+            taxDocumentType: post('tax_document_type'),
+            number: post('number'),
+            registrationDocument: uploaded('registration_document'),
+            businessLogo: uploaded('business_logo'),
+        );
+
+        [$sub, $error] = attempt(static fn (SuqoClient $suqo) => $suqo->subSellers->resubmitKyc($id, $params), asOwner: true);
+
+        if ($error !== null) {
+            flash('error', describeError($error));
+        } elseif ($sub !== null) {
+            flash('ok', sprintf('Resubmitted %s, KYC now %s.', $sub->id ?? '-', $sub->kyc?->status ?? '-'));
+        }
+
+        redirect('/sub-sellers');
+
+    case 'GET /notifications':
+        $settings = null;
+        $error = null;
+
+        if (actingAccount() !== null) {
+            [$settings, $error] = attempt(static fn (SuqoClient $suqo) => $suqo->notificationSettings->read());
+        }
+
+        view('notifications', ['settings' => $settings, 'error' => $error]);
+
+        // no break — view() exits.
+
+    case 'POST /notifications':
+        assertCsrf();
+
+        // Both switches are sent: an unticked box is an explicit false.
+        $params = new NotificationSettingsParams(
+            buyerEmailNotificationsEnabled: post('buyer_email') === '1',
+            buyerSmsNotificationsEnabled: post('buyer_sms') === '1',
+        );
+
+        [$settings, $error] = attempt(static fn (SuqoClient $suqo) => $suqo->notificationSettings->update($params));
+
+        if ($error !== null) {
+            flash('error', describeError($error));
+        } else {
+            flash('ok', 'Saved. Body sent: ' . json_encode($params->toWire()));
+        }
+
+        redirect('/notifications');
 
     case 'GET /webhook':
         view('webhook', ['verified' => null, 'input' => []]);

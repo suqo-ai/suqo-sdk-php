@@ -6,8 +6,8 @@ declare(strict_types=1);
 /** @var \Suqo\Model\SigningSecret|null $secret */
 /** @var \Suqo\Exception\SuqoError|null $error */
 ?>
-<h1>Webhook endpoints</h1>
-<p class="lede">Management — the endpoints SUQO delivers to. Verifying a delivery that has arrived is the <a href="/webhook">Webhooks</a> page, which needs no client at all.</p>
+<h1>Webhooks</h1>
+<p class="lede">Webhook endpoints: the URLs SUQO delivers to. Verifying a delivery that has arrived is the <a href="/webhook">Verify</a> page, which needs no client at all. While acting as a sub-seller, these are the webhooks and signing secret you keep for it.</p>
 
 <?php require __DIR__ . '/_error.php'; ?>
 
@@ -44,18 +44,18 @@ declare(strict_types=1);
                     <td class="muted"><?= e($webhook->createdAt) ?></td>
                     <td>
                         <div style="display:flex;gap:6px">
-                            <form method="post" action="/endpoints/test">
+                            <form method="post" action="/webhooks/test">
                                 <?= csrfField() ?>
                                 <input type="hidden" name="webhook_id" value="<?= e($webhook->id) ?>">
-                                <button class="ghost" type="submit">Test</button>
+                                <button class="ghost" type="submit" title="Queues a signed test payload; the flash shows its delivery id">Test</button>
                             </form>
-                            <form method="post" action="/endpoints/toggle">
+                            <form method="post" action="/webhooks/toggle">
                                 <?= csrfField() ?>
                                 <input type="hidden" name="webhook_id" value="<?= e($webhook->id) ?>">
                                 <input type="hidden" name="is_active" value="<?= $active ? '0' : '1' ?>">
                                 <button class="ghost" type="submit"><?= $active ? 'Pause' : 'Resume' ?></button>
                             </form>
-                            <form method="post" action="/endpoints/delete" onsubmit="return confirm('Delete this webhook?')">
+                            <form method="post" action="/webhooks/delete" onsubmit="return confirm('Delete this webhook?')">
                                 <?= csrfField() ?>
                                 <input type="hidden" name="webhook_id" value="<?= e($webhook->id) ?>">
                                 <button class="ghost" type="submit">Delete</button>
@@ -75,7 +75,7 @@ declare(strict_types=1);
 
 <h2>Register one</h2>
 <div class="panel">
-    <form method="post" action="/endpoints">
+    <form method="post" action="/webhooks">
         <?= csrfField() ?>
         <div class="row">
             <div>

@@ -59,6 +59,16 @@ optional and comes last.
   plus `withAccount` in `docs/client.md`, `requestMultipart` and the header in
   `docs/http.md`, and the new models and params in `docs/models.md`. Every
   resource page now opens with a link to its runnable example.
+- Playground: the "Endpoints" page is now "Webhooks" (`/webhooks`), and
+  `/endpoints` redirects there. New pages:
+  - Payouts, Bank accounts and BYOP, from 1.2.0.
+  - Sub-sellers: register and resubmit KYC with file uploads, consent and
+    verify, and *Act as*, which is `withAccount()`.
+  - Notifications.
+
+  Other changes: a plan-change preview/apply form on the Subscription page,
+  the test delivery's id on Webhooks, an "acting as" indicator with *Stop
+  acting* in the header, and an updated playground README.
 - Examples: new `manage_sub_sellers.php`, with one subcommand per sub-seller
   route (`list`, `register`, `consent`, `verify`, `resubmit-kyc`, `act`), and
   `manage_notification_settings.php`. `manage_webhooks.php` prints the delivery

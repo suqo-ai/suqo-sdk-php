@@ -31,16 +31,30 @@ Stop it with Ctrl-C. Pick a different port by editing the command, not the code.
 | **Overview** (`/`) | resolved config; `products->list(pageSize: 1)` as a connectivity check |
 | **Products** (`/products`) | `products->list()` page by page, and `products->autoPaging()` walking every page lazily |
 | **Subscriptions** (`/subscriptions`) | `subscriptions->list()`, `cancel()`, `updateBillingCycle()`; status counts; the `client` → `customer` rename |
-| **Subscription** (`/subscriptions/view?id=…`) | `subscriptions->read()`, and `cancel()` / `resume()` / `renew()` on that one record |
+| **Subscription** (`/subscriptions/view?id=…`) | `subscriptions->read()`, `cancel()` / `resume()` / `renew()` on that one record, and `changePreview()` / `change()` to a `pbp_id` or an inline price |
 | **Create** (`/subscriptions/new`) | `subscriptions->create()`, showing the exact request body that went out |
 | **Checkout** (`/checkout`) | `checkoutSessions->create()` with either item shape, then `read()` straight back. The one rate-limited endpoint |
 | **Customers** (`/customers`) | `customers->list()`, `create()` (an upsert) and `update()`, with `null` vs `""` as a checkbox |
-| **Endpoints** (`/endpoints`) | `webhooks->list()`, `create()`, `update()`, `delete()`, `secret()`, `testDelivery()` — webhook *management* |
+| **Payouts** (`/payouts`) | `payouts->list()` page by page, `create()` (shows the refusal `code` on a 400), and `read()` by payout id |
+| **Bank accounts** (`/bank-accounts`) | `bankAccounts->list()`, `create()`, `read()`, `sendOtp()`, `update()` (verify with the emailed code, optionally editing) and `delete()` |
+| **BYOP** (`/byop`) | `byop->paymentMethods()`, `updateCredentials()` (fields as a JSON object) and `updateFee()` (blank clears it) |
+| **Sub-sellers** (`/sub-sellers`) | `subSellers->autoPaging()`, `register()` and `resubmitKyc()` with file uploads, `requestConsent()` then `verifyConsent()`, and **Act as**, which is `withAccount()`. These calls always run as the key's own account. |
+| **Notifications** (`/notifications`) | `notificationSettings->read()` / `update()` for the sub-seller you act as |
+| **Webhooks** (`/webhooks`) | `webhooks->list()`, `create()`, `update()`, `delete()`, `secret()`, `testDelivery()` (shows its `deliveryId`). This is webhook *management*. The old `/endpoints` address redirects here. |
 | **Verify** (`/webhook`) | `Webhook::verify()` — no client, no key, no network. "Sign it for me" produces a valid signature so the page is demonstrable without a real delivery |
 
 Errors are rendered rather than thrown: type, HTTP status, request id, field errors,
 `kycStatus` where applicable, `retryAfter` where the server sent one, and the raw
 body with wire names intact.
+
+## Acting as a sub-seller
+
+Pick **Act as** on the Sub-sellers page, or type a `usr_…` id there. The header then
+shows `acting as usr_…`, and every page sends the `Suqo-Account` header, so customers,
+subscriptions, checkout sessions, webhooks, payouts and bank accounts are the ones
+you keep for that business. Sub-seller management itself always runs without the
+header, because the API refuses it there. **Stop acting** goes back to your own
+account. The choice is kept in the PHP session, like the key.
 
 ## About the key
 
