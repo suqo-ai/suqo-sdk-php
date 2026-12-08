@@ -1,5 +1,7 @@
 # Webhooks
 
+_Runnable: [examples/manage_webhooks.php](../examples/manage_webhooks.php), [examples/webhook_handler.php](../examples/webhook_handler.php)._
+
 Two unrelated things share the word:
 
 | | |
@@ -337,6 +339,9 @@ $queued = $suqo->webhooks->testDelivery('whk_a1b2c3d4e');
 
 echo $queued->detail, ' ', $queued->deliveryId, PHP_EOL;
 ```
+
+[examples/manage_webhooks.php](../examples/manage_webhooks.php) prints it after
+its test delivery.
 
 The 202 means *queued*, not *delivered*: the delivery itself is asynchronous, so
 a success here says nothing about whether your endpoint accepted it. Watch your

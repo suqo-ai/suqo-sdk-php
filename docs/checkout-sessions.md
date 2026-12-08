@@ -1,5 +1,7 @@
 # Checkout sessions
 
+_Runnable: [examples/checkout_session.php](../examples/checkout_session.php)._
+
 `$suqo->checkoutSessions` — `Suqo\Resource\CheckoutSessions`. Two methods:
 [`create`](#create) opens a session, [`read`](#read) reads an open one back.
 

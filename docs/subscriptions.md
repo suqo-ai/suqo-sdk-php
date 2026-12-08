@@ -1,5 +1,7 @@
 # Subscriptions
 
+_Runnable: [examples/create_subscription.php](../examples/create_subscription.php), [examples/manage_subscription.php](../examples/manage_subscription.php)._
+
 `$suqo->subscriptions` — `Suqo\Resource\Subscriptions`. Ten methods: list a
 page, iterate every page, read one, create, cancel, resume, renew, move the
 next billing date, and preview or apply a plan change.

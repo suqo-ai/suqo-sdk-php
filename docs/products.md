@@ -1,5 +1,7 @@
 # Products
 
+_Runnable: [examples/list_products.php](../examples/list_products.php)._
+
 `$suqo->products` — `Suqo\Resource\Products`. Two methods: one page, or every page
 lazily.
 

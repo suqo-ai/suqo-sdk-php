@@ -1,5 +1,7 @@
 # Sub-sellers
 
+_Runnable: [examples/manage_sub_sellers.php](../examples/manage_sub_sellers.php)._
+
 `$suqo->subSellers` — `Suqo\Resource\SubSellers`. The businesses your account
 acts for: ones you registered, and ones already on SUQO that gave you consent.
 A business can have several parents. Each parent sees only the customers,
@@ -14,6 +16,17 @@ sub-seller once you have its `id`, see
 Every call here needs your own KYC verified (`KycRequiredError` otherwise), and is
 refused with 403 (`PermissionDeniedError`) on a client built with `withAccount()`:
 only the key's own account manages sub-sellers.
+
+Every operation has a subcommand in the example:
+
+| Operation | Run it |
+| --- | --- |
+| [`list`](#list) / [`autoPaging`](#autopaging) | `php examples/manage_sub_sellers.php list` |
+| [`register`](#register) | `php examples/manage_sub_sellers.php register <email> <pan\|vat> <number> <document> "<legal name>" "<contact>" "<address>"` |
+| [`requestConsent`](#requestconsent) | `php examples/manage_sub_sellers.php consent <email>` |
+| [`verifyConsent`](#verifyconsent) | `php examples/manage_sub_sellers.php verify <consent_id> <code>` |
+| [`resubmitKyc`](#resubmitkyc) | `php examples/manage_sub_sellers.php resubmit-kyc <usr_id> <document>` |
+| acting as one ([`withAccount`](client.md#withaccount)) | `php examples/manage_sub_sellers.php act <usr_id>` |
 
 ## The record
 

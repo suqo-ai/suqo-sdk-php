@@ -3,64 +3,142 @@
 declare(strict_types=1);
 
 /**
- * Manage the businesses your account acts for.
+ * Manage the businesses your account acts for. One subcommand per route:
  *
- * With no argument, lists your sub-sellers and their KYC state.
- * With an email, asks that business (already on SUQO) for consent; a code goes
- * to its registered email. With that consent id and the code the business
- * gives you, adds it. With a usr_… id, acts as that sub-seller: lists its
- * customers.
+ *   list                                   every sub-seller and its KYC state
+ *   register <email> <pan|vat> <number> <document> <legal name> <contact> <address>
+ *                                          create a business and submit its KYC
+ *   consent <email>                        ask a business already on SUQO for consent
+ *   verify <consent_id> <code>             add it with the code it gave you
+ *   resubmit-kyc <usr_id> <document>       send its KYC document again after a rejection
+ *   act <usr_id>                           act as it: list its customers
  *
- * SUQO_API_KEY=su_test_key_… php examples/manage_sub_sellers.php
- * SUQO_API_KEY=su_test_key_… php examples/manage_sub_sellers.php tea@example.com
- * SUQO_API_KEY=su_test_key_… php examples/manage_sub_sellers.php csn_… 482913
- * SUQO_API_KEY=su_test_key_… php examples/manage_sub_sellers.php usr_8c1d2e3f4
+ * <document> is a path to a PDF, PNG, JPG or WEBP.
  *
- * Registering a new business sends its KYC documents; see
- * docs/sub-sellers.md#register.
+ * SUQO_API_KEY=su_test_key_… php examples/manage_sub_sellers.php list
+ * SUQO_API_KEY=su_test_key_… php examples/manage_sub_sellers.php register \
+ *     tea@example.com pan 123456789 ./pan.pdf "Himalayan Tea Pvt. Ltd." "Sita Sharma" "Ilam, Koshi"
+ * SUQO_API_KEY=su_test_key_… php examples/manage_sub_sellers.php consent tea@example.com
+ * SUQO_API_KEY=su_test_key_… php examples/manage_sub_sellers.php verify csn_… 482913
+ * SUQO_API_KEY=su_test_key_… php examples/manage_sub_sellers.php resubmit-kyc usr_8c1d2e3f4 ./pan-clear.pdf
+ * SUQO_API_KEY=su_test_key_… php examples/manage_sub_sellers.php act usr_8c1d2e3f4
  */
 
 require __DIR__ . '/../vendor/autoload.php';
 
 use Suqo\Exception\SuqoError;
+use Suqo\Model\SubSeller;
+use Suqo\Model\SubSellerConsent;
+use Suqo\Params\SubSellerKycParams;
+use Suqo\Params\SubSellerRegistrationParams;
+use Suqo\Params\Upload;
 use Suqo\SuqoClient;
 
+$command = $argv[1] ?? 'list';
+$args = array_slice($argv, 2);
+
+/** @param list<string> $args */
+function need(array $args, int $count, string $usage): void
+{
+    if (count($args) < $count) {
+        fwrite(STDERR, "usage: php examples/manage_sub_sellers.php {$usage}\n");
+        exit(2);
+    }
+}
+
+function show(SubSeller $sub): void
+{
+    printf(
+        "%s  %-28s  %s\n",
+        $sub->id ?? '-',
+        $sub->legalBusinessName ?? $sub->email ?? '-',
+        $sub->kyc?->status ?? '-',
+    );
+
+    // Plain text, set only while the KYC is rejected.
+    if ($sub->kyc?->rejectionReason !== null) {
+        echo '    rejected: ', $sub->kyc->rejectionReason, PHP_EOL;
+    }
+}
+
 $suqo = new SuqoClient();
-$first = $argv[1] ?? null;
-$second = $argv[2] ?? null;
 
 try {
-    if ($first === null) {
-        foreach ($suqo->subSellers->autoPaging() as $sub) {
-            printf(
-                "%s  %-28s  %s\n",
-                $sub->id ?? '-',
-                $sub->legalBusinessName ?? $sub->email ?? '-',
-                $sub->kyc?->status ?? '-',
-            );
-
-            // Plain text, set only while the KYC is rejected.
-            if ($sub->kyc?->rejectionReason !== null) {
-                echo '    rejected: ', $sub->kyc->rejectionReason, PHP_EOL;
+    switch ($command) {
+        case 'list':
+            foreach ($suqo->subSellers->autoPaging() as $sub) {
+                show($sub);
             }
-        }
-    } elseif (str_contains($first, '@')) {
-        // The same answer whether or not the email belongs to a business.
-        $consent = $suqo->subSellers->requestConsent($first);
+            break;
 
-        echo $consent->detail, PHP_EOL, 'consent id: ', $consent->consentId, PHP_EOL;
-    } elseif ($second !== null) {
-        $sub = $suqo->subSellers->verifyConsent($first, $second);
+        case 'register':
+            need($args, 7, 'register <email> <pan|vat> <number> <document> <legal name> <contact> <address>');
+            [$email, $taxType, $number, $document, $legalName, $contact, $address] = $args;
 
-        echo 'now acting for ', $sub->id, ' ', $sub->legalBusinessName ?? '', PHP_EOL;
-    } else {
-        // Every request from $shop carries the Suqo-Account header. $suqo is
-        // unchanged and still acts as your own account.
-        $shop = $suqo->withAccount($first);
+            // Sent as multipart/form-data; Upload reads the file now and throws
+            // SuqoConfigError if it can't.
+            $result = $suqo->subSellers->register(new SubSellerRegistrationParams(
+                email: $email,
+                legalBusinessName: $legalName,
+                contactPersonName: $contact,
+                businessAddress: $address,
+                taxDocumentType: $taxType,
+                number: $number,
+                registrationDocument: Upload::fromPath($document),
+            ));
 
-        foreach ($shop->customers->autoPaging() as $customer) {
-            echo $customer->id, ' ', $customer->buyerEmail ?? '-', PHP_EOL;
-        }
+            if ($result instanceof SubSellerConsent) {
+                // The email is already on SUQO: nothing was created. Ask the
+                // business for its code, then run `verify`.
+                echo $result->detail, PHP_EOL, 'consent id: ', $result->consentId, PHP_EOL;
+            } else {
+                echo 'registered (KYC under review until SUQO approves it):', PHP_EOL;
+                show($result);
+            }
+            break;
+
+        case 'consent':
+            need($args, 1, 'consent <email>');
+
+            // The same answer whether or not the email belongs to a business.
+            $consent = $suqo->subSellers->requestConsent($args[0]);
+
+            echo $consent->detail, PHP_EOL, 'consent id: ', $consent->consentId, PHP_EOL;
+            break;
+
+        case 'verify':
+            need($args, 2, 'verify <consent_id> <code>');
+
+            // 5 wrong tries and 10 minutes per consent; every failure is the same 400.
+            echo 'now acting for:', PHP_EOL;
+            show($suqo->subSellers->verifyConsent($args[0], $args[1]));
+            break;
+
+        case 'resubmit-kyc':
+            need($args, 2, 'resubmit-kyc <usr_id> <document>');
+
+            // Only the fields you set are sent; at least one is required. Works
+            // while the KYC is rejected or incomplete, then moves it back to review.
+            show($suqo->subSellers->resubmitKyc($args[0], new SubSellerKycParams(
+                registrationDocument: Upload::fromPath($args[1]),
+            )));
+            break;
+
+        case 'act':
+            need($args, 1, 'act <usr_id>');
+
+            // Every request from $shop carries the Suqo-Account header. $suqo is
+            // unchanged and still acts as your own account.
+            $shop = $suqo->withAccount($args[0]);
+
+            foreach ($shop->customers->autoPaging() as $customer) {
+                echo $customer->id, ' ', $customer->buyerEmail ?? '-', PHP_EOL;
+            }
+            break;
+
+        default:
+            fwrite(STDERR, "unknown command {$command}: list, register, consent, verify, resubmit-kyc, act\n");
+            exit(2);
     }
 } catch (SuqoError $e) {
     fwrite(STDERR, sprintf(

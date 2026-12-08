@@ -1,5 +1,7 @@
 # Notification settings
 
+_Runnable: [examples/manage_notification_settings.php](../examples/manage_notification_settings.php)._
+
 `$suqo->notificationSettings` — `Suqo\Resource\NotificationSettings`. Whether
 buyers of the sub-seller you act for get email and SMS notices from your
 integration.
@@ -9,6 +11,11 @@ They only exist while you act as a sub-seller, so call these on a client built
 with [`withAccount()`](client.md#withaccount). Without an account the API
 answers 400 (`ValidationError`). The sub-seller's own switch is on its dashboard,
 not here.
+
+| Operation | Run it |
+| --- | --- |
+| [`read`](#read) | `php examples/manage_notification_settings.php <usr_id>` |
+| [`update`](#update) | `php examples/manage_notification_settings.php <usr_id> <email\|sms> <on\|off>` |
 
 ## The record
 

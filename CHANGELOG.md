@@ -57,8 +57,12 @@ optional and comes last.
   in 1.2.0, was removed from the API. `resubmitKyc()` uses its replacement.
 - Documentation: new `docs/sub-sellers.md` and `docs/notification-settings.md`,
   plus `withAccount` in `docs/client.md`, `requestMultipart` and the header in
-  `docs/http.md`, and the new models and params in `docs/models.md`. New
-  examples: `manage_sub_sellers.php` and `manage_notification_settings.php`.
+  `docs/http.md`, and the new models and params in `docs/models.md`. Every
+  resource page now opens with a link to its runnable example.
+- Examples: new `manage_sub_sellers.php`, with one subcommand per sub-seller
+  route (`list`, `register`, `consent`, `verify`, `resubmit-kyc`, `act`), and
+  `manage_notification_settings.php`. `manage_webhooks.php` prints the delivery
+  id.
 
 ## [1.2.0] - 2026-11-25
 

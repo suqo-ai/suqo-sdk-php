@@ -1,5 +1,7 @@
 # BYOP
 
+_Runnable: [examples/manage_byop.php](../examples/manage_byop.php)._
+
 `$suqo->byop` — `Suqo\Resource\Byop`. **Bring your own payment**: on a BYOP
 account a payment method collects into your own gateway account rather than
 SUQO's.

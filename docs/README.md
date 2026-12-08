@@ -25,6 +25,10 @@ Everything is namespaced under `Suqo\`, PSR-4 from `src/`.
 | [models.md](models.md) | response models, params objects, `SubscriptionStatus` |
 | [http.md](http.md) | the HTTP layer, retries, pagination, cancellation, logging |
 
+Every resource page opens with a link to its runnable script in
+[examples/](../examples/), and every API route has a call in one of them. The
+[README](../README.md#examples) lists the scripts.
+
 ## Method map
 
 Everything callable, in one table.

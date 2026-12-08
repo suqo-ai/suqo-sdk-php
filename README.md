@@ -623,7 +623,7 @@ Twelve runnable scripts in [examples/](examples/). Each takes the key from
 | [manage_bank_account.php](examples/manage_bank_account.php) | Adds a bank account and emails its code, or verifies it with the code you pass.                                 |
 | [request_payout.php](examples/request_payout.php)           | Requests a payout, reports why when it is refused, and lists past payouts.                                       |
 | [manage_byop.php](examples/manage_byop.php)                 | Lists payment methods with their BYOP state, and sets a processing fee on one.                                   |
-| [manage_sub_sellers.php](examples/manage_sub_sellers.php)   | Lists sub-sellers and their KYC, asks a business for consent and verifies its code, acts as one.                 |
+| [manage_sub_sellers.php](examples/manage_sub_sellers.php)   | One subcommand per sub-seller route: `list`, `register` (with its KYC document), `consent`, `verify`, `resubmit-kyc`, and `act` to act as one. |
 | [manage_notification_settings.php](examples/manage_notification_settings.php) | Reads, and turns on or off, a sub-seller's buyer email and SMS notices.                       |
 
 ```bash
@@ -631,6 +631,10 @@ SUQO_API_KEY=su_test_key_… php examples/list_products.php
 SUQO_API_KEY=su_test_key_… php examples/create_subscription.php pbp_3n9k2x
 SUQO_API_KEY=su_test_key_… php examples/checkout_session.php pbp_3n9k2x
 SUQO_API_KEY=su_test_key_… php examples/manage_webhooks.php https://example.com/hooks/suqo
+SUQO_API_KEY=su_test_key_… php examples/manage_sub_sellers.php register \
+    tea@example.com pan 123456789 ./pan.pdf "Himalayan Tea Pvt. Ltd." "Sita Sharma" "Ilam, Koshi"
+SUQO_API_KEY=su_test_key_… php examples/manage_sub_sellers.php act usr_8c1d2e3f4
+SUQO_API_KEY=su_test_key_… php examples/manage_notification_settings.php usr_8c1d2e3f4 sms off
 ```
 
 ## Playground

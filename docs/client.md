@@ -102,6 +102,9 @@ sub-sellers. An id that isn't one of your active sub-sellers is also a 403.
 **Throws** `SuqoConfigError` on a blank id, or one that holds a control
 character such as a line break.
 
+Runnable: `php examples/manage_sub_sellers.php act <usr_id>` in
+[examples/manage_sub_sellers.php](../examples/manage_sub_sellers.php).
+
 ## `SuqoClient::verifyWebhook`
 
 ```php
