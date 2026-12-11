@@ -44,12 +44,30 @@ optional and comes last. New names follow the Naming Map v1.4.
   (`UploadFile`) is an `SplFileInfo` or `['filename' => …, 'content' => …]`.
   The body is encoded in the transport, so `HttpClientInterface` and both
   bundled clients are unchanged.
+- Two webhook events in `WebhookEvent`, both accepted by `webhooks->create()`:
+  - `KycStatusChanged` (`kyc.status_changed`): the KYC of your account, or of
+    a sub-seller you act for, was submitted, approved or rejected.
+  - `SubscriptionRenewalReminder` (`subscription.renewal_reminder`): a renewal
+    reminder for one of your subscriptions is going out.
+
+  Their bodies are described in `docs/webhooks.md`.
+- BYOP: eSewa credentials take an optional `intent_merchant_secret`, your eSewa
+  Intent access key, which turns on eSewa mobile payments for that method.
+  `ByopCredentialsParams` already passes it through, so this is documented only.
 - `DetailResponse::$deliveryId` (`?string`). `webhooks->testDelivery()` now
   returns the id the test is sent with, which is the `X-SUQO-Delivery-Id` header
   and the `delivery_id` body field the endpoint receives. Every other
   `DetailResponse` leaves it null. The Naming Map has `testDelivery()` return a
   new `WebhookTestDelivery`. In PHP that would change a released return type,
   which is breaking, so it waits for a major version.
+
+### Deprecated
+
+- The API retired the `esewa_intent` BYOP method type: eSewa mobile payments
+  now run on `esewa` with `intent_merchant_secret`. Saving credentials for an
+  `esewa_intent` method is refused with a `ValidationError`. Older rows can
+  still report `paymentType` `esewa_intent`, as a plain string. No SDK type
+  changes.
 
 ### Not yet exposed
 

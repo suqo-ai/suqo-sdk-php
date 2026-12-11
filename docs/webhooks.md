@@ -193,8 +193,33 @@ An account may hold **one webhook per event**. The events are the cases of
 `Suqo\Model\WebhookEvent`:
 
 `checkout.succeeded`, `checkout.failed`, `subscription.status_changed`,
-`api_key.created`, `api_key.deleted`, `api_key.expiring_soon`,
-`api_key.expired`.
+`subscription.renewal_reminder`, `api_key.created`, `api_key.deleted`,
+`api_key.expiring_soon`, `api_key.expired`, `kyc.status_changed`.
+
+Two of them carry bodies worth knowing:
+
+- **`kyc.status_changed`** fires each time the KYC of your account, or of a
+  sub-seller you act for, is submitted, approved or rejected. Its body has
+  `account_id` (the business: a sub-seller's `usr_…` id, or your own),
+  `previous_status`, `current_status`, `rejection_reason` (plain text, set only
+  while `current_status` is `KYC_RE_VERIFICATION`) and `changed_at`. Register it
+  instead of polling `subSellers->list()`.
+- **`subscription.renewal_reminder`** fires when a renewal reminder for one of
+  your subscriptions goes out, so you can run your own reminder flow. Its body
+  has `subscription_id`, `reminder_type` (`before_early`, `before_two_days`,
+  `expiry`, `after_three_days` or `after_seven_days`) and `scheduled_at` (a
+  date). It is delivered at least once, so key on `subscription_id` and
+  `reminder_type`.
+
+```php
+use Suqo\Model\WebhookEvent;
+use Suqo\Params\WebhookParams;
+
+$suqo->webhooks->create(new WebhookParams(
+    event: WebhookEvent::KycStatusChanged,
+    endpointUrl: 'https://example.com/suqo/webhooks',
+));
+```
 
 An event the SDK does not yet name still reads back — as the raw string rather
 than a case — and can still be registered by passing that string.

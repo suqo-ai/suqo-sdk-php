@@ -230,6 +230,8 @@ enum WebhookEvent: string
     case ApiKeyDeleted              = 'api_key.deleted';
     case ApiKeyExpiringSoon         = 'api_key.expiring_soon';
     case ApiKeyExpired              = 'api_key.expired';
+    case SubscriptionRenewalReminder = 'subscription.renewal_reminder';
+    case KycStatusChanged           = 'kyc.status_changed';
 }
 ```
 

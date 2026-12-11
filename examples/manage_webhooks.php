@@ -12,7 +12,12 @@ declare(strict_types=1);
  * The endpoint must use https and must resolve only to public addresses, so
  * localhost will be refused. Pass a tunnel URL, or any https URL you control.
  *
+ * The event defaults to checkout.succeeded; pass any WebhookEvent value as the
+ * second argument, for example kyc.status_changed or
+ * subscription.renewal_reminder.
+ *
  * SUQO_API_KEY=su_test_key_… php examples/manage_webhooks.php https://example.com/hooks/suqo
+ * SUQO_API_KEY=su_test_key_… php examples/manage_webhooks.php https://example.com/hooks/suqo kyc.status_changed
  */
 
 require __DIR__ . '/../vendor/autoload.php';
@@ -25,9 +30,11 @@ use Suqo\Params\WebhookUpdateParams;
 use Suqo\SuqoClient;
 
 $endpointUrl = $argv[1] ?? null;
+$event = WebhookEvent::tryFrom($argv[2] ?? WebhookEvent::CheckoutSucceeded->value);
 
-if ($endpointUrl === null) {
-    fwrite(STDERR, "usage: manage_webhooks.php <https endpoint url>\n");
+if ($endpointUrl === null || $event === null) {
+    $events = implode('|', array_map(static fn (WebhookEvent $case): string => $case->value, WebhookEvent::cases()));
+    fwrite(STDERR, "usage: manage_webhooks.php <https endpoint url> [{$events}]\n");
     exit(2);
 }
 
@@ -51,7 +58,7 @@ try {
 
     // One webhook per event per account, so this 400s if the event is taken.
     $webhook = $suqo->webhooks->create(new WebhookParams(
-        event: WebhookEvent::CheckoutSucceeded,
+        event: $event,
         endpointUrl: $endpointUrl,
     ));
 
