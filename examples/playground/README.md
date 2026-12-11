@@ -38,8 +38,8 @@ Stop it with Ctrl-C. Pick a different port by editing the command, not the code.
 | **Payouts** (`/payouts`) | `payouts->list()` page by page, `create()` (shows the refusal `code` on a 400), and `read()` by payout id |
 | **Bank accounts** (`/bank-accounts`) | `bankAccounts->list()`, `create()`, `read()`, `sendOtp()`, `update()` (verify with the emailed code, optionally editing) and `delete()` |
 | **BYOP** (`/byop`) | `byop->paymentMethods()`, `updateCredentials()` (fields as a JSON object) and `updateFee()` (blank clears it) |
-| **Sub-sellers** (`/sub-sellers`) | `subSellers->autoPaging()`, `register()` and `resubmitKyc()` with file uploads, `requestConsent()` then `verifyConsent()`, and **Act as**, which is `withAccount()`. These calls always run as the key's own account. |
-| **Notifications** (`/notifications`) | `notificationSettings->read()` / `update()` for the sub-seller you act as |
+| **Sub-sellers** (`/sub-sellers`) | `subSellers->autoPaging()`, `register()` and `resubmitKyc()` with file uploads, `requestConsent()` then `verifyConsent()`, and **Act as**, which is `withAccount()`. These calls always run as the key's own account (the SDK refuses them on a `withAccount()` client). |
+| **Notifications** (`/notifications`) | `notificationSettings->retrieve()` / `update()` for the sub-seller you act as |
 | **Webhooks** (`/webhooks`) | `webhooks->list()`, `create()`, `update()`, `delete()`, `secret()`, `testDelivery()` (shows its `deliveryId`). This is webhook *management*. The old `/endpoints` address redirects here. |
 | **Verify** (`/webhook`) | `Webhook::verify()` — no client, no key, no network. "Sign it for me" produces a valid signature so the page is demonstrable without a real delivery |
 
@@ -53,7 +53,7 @@ Pick **Act as** on the Sub-sellers page, or type a `usr_…` id there. The heade
 shows `acting as usr_…`, and every page sends the `Suqo-Account` header, so customers,
 subscriptions, checkout sessions, webhooks, payouts and bank accounts are the ones
 you keep for that business. Sub-seller management itself always runs without the
-header, because the API refuses it there. **Stop acting** goes back to your own
+account, because the SDK refuses those calls on a `withAccount()` client. **Stop acting** goes back to your own
 account. The choice is kept in the PHP session, like the key.
 
 ## About the key

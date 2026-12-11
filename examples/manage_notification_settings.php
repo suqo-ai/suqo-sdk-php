@@ -13,7 +13,7 @@ declare(strict_types=1);
 require __DIR__ . '/../vendor/autoload.php';
 
 use Suqo\Exception\SuqoError;
-use Suqo\Params\NotificationSettingsParams;
+use Suqo\Params\UpdateNotificationSettingsParams;
 use Suqo\SuqoClient;
 
 $account = $argv[1] ?? null;
@@ -33,12 +33,12 @@ try {
     if ($channel !== null) {
         $on = $state !== 'off';
         $shop->notificationSettings->update(match ($channel) {
-            'email' => new NotificationSettingsParams(buyerEmailNotificationsEnabled: $on),
-            default => new NotificationSettingsParams(buyerSmsNotificationsEnabled: $on),
+            'email' => new UpdateNotificationSettingsParams(buyerEmailNotificationsEnabled: $on),
+            default => new UpdateNotificationSettingsParams(buyerSmsNotificationsEnabled: $on),
         });
     }
 
-    $settings = $shop->notificationSettings->read();
+    $settings = $shop->notificationSettings->retrieve();
 
     echo 'email ', $settings->buyerEmailNotificationsEnabled ? 'on' : 'off', PHP_EOL;
     echo 'sms   ', $settings->buyerSmsNotificationsEnabled ? 'on' : 'off', PHP_EOL;

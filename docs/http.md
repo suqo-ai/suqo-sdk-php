@@ -335,11 +335,23 @@ public function requestMultipart(
 
 A `multipart/form-data` request, for the routes that take file uploads
 (sub-seller registration and KYC). `$fields` maps wire names to a text `string`
-or a `Suqo\Params\Upload`. The body is encoded once, so every attempt sends the
+or an `UploadFile`: an `SplFileInfo`, read at that point, or
+`['filename' => …, 'content' => …]`. A file that can't be read, or an array without
+a string `filename` and `content`, throws `SuqoConfigError` before any request. The
+content type follows the filename's extension. The body is encoded once, so every attempt sends the
 same bytes under the same boundary. Headers, timeout, cancellation, error mapping
 and retries are as for `request()`; only `Content-Type` changes, to
 `multipart/form-data; boundary=…`. The injected HTTP client still gets a plain
 string body, so `HttpClientInterface` is unchanged.
+
+### `Transport::account`
+
+```php
+public function account(): ?string
+```
+
+The sub-seller the transport acts as (the `Suqo-Account` header), or `null`.
+`subSellers` reads it to refuse its calls on a `withAccount()` client.
 
 ### `Transport::url`
 

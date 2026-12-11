@@ -11,36 +11,45 @@ project follows [Semantic Versioning](https://semver.org/) as described in
 Additive — a **MINOR** change under [VERSIONING.md](VERSIONING.md). Syncs the
 `/api/v1` changes in API v1.6.3, sub-sellers included. No existing class, method,
 property type or exception parent moves. Every new constructor argument is
-optional and comes last.
+optional and comes last. New names follow the Naming Map v1.4.
 
 ### Added
 
-- `SuqoClient::withAccount()` and a new `account` option on `SuqoClient` and
-  `Config::resolve()`. They act as one of your sub-sellers by sending its
-  `usr_…` id as the `Suqo-Account` header on every request, next-page links
-  included. Adds `Config::$account` and `Config::withAccount()`. A blank id, or
-  one with a control character, raises `SuqoConfigError`.
+- `SuqoClient::withAccount($subSellerId)` and a new `account` option on
+  `SuqoClient` and `Config::resolve()`. They act as one of your sub-sellers by
+  sending its `usr_…` id as the `Suqo-Account` header on every request,
+  next-page links included. `$suqo->account` reads the bound id. Adds
+  `Config::$account` and `Config::withAccount()`. A blank id, or one with a
+  control character, raises `SuqoConfigError`.
 - `$suqo->subSellers`:
   - `list`, `autoPaging`
-  - `register`: `POST /sub-sellers/registration/`. When the email is already on
-    SUQO it returns `SubSellerConsent` instead of `SubSeller`.
+  - `register`: `POST /sub-sellers/registration/`. Returns a
+    `SubSellerRegistration` whose `result` is `created` (with `subSeller`), or
+    `consent_requested` (with `consentId`) when the email is already on SUQO.
+    The tax document type and number are optional.
   - `requestConsent`: the same route with only an email
-  - `verifyConsent`: `POST /sub-sellers/consent/{id}/verify/`
-  - `resubmitKyc`: `PATCH /sub-sellers/{id}/kyc/`
+  - `verifyConsent($consentId, $params)`: `POST /sub-sellers/consent/{id}/verify/`
+  - `resubmitKyc($subSellerId, $params)`: `PATCH /sub-sellers/{id}/kyc/`. An
+    empty one throws `SuqoConfigError` before any request.
 
-  Adds `SubSeller`, `SubSellerKyc`, `SubSellerConsent`,
-  `SubSellerRegistrationParams` and `SubSellerKycParams`.
-- `$suqo->notificationSettings` — `read` and `update`
+  Every `subSellers` call throws `SuqoConfigError` on a `withAccount()` client.
+  Adds `SubSeller`, `SubSellerKyc`, `SubSellerConsent`, `SubSellerRegistration`,
+  `RegisterSubSellerParams`, `ResubmitSubSellerKycParams` and
+  `VerifySubSellerConsentParams`.
+- `$suqo->notificationSettings` — `retrieve` and `update`
   (`GET`/`PATCH /configurations/notifications/`). They set a sub-seller's buyer
   email and SMS notices, on a `withAccount()` client. Adds
-  `NotificationSettings` and `NotificationSettingsParams`.
-- `multipart/form-data` uploads: `Params\Upload` (`fromPath`, `fromString`) and
-  `Transport::requestMultipart()`. The body is encoded in the transport, so
-  `HttpClientInterface` and both bundled clients are unchanged.
+  `NotificationSettings` and `UpdateNotificationSettingsParams`.
+- `multipart/form-data` uploads through `Transport::requestMultipart()`. A file
+  (`UploadFile`) is an `SplFileInfo` or `['filename' => …, 'content' => …]`.
+  The body is encoded in the transport, so `HttpClientInterface` and both
+  bundled clients are unchanged.
 - `DetailResponse::$deliveryId` (`?string`). `webhooks->testDelivery()` now
   returns the id the test is sent with, which is the `X-SUQO-Delivery-Id` header
   and the `delivery_id` body field the endpoint receives. Every other
-  `DetailResponse` leaves it null.
+  `DetailResponse` leaves it null. The Naming Map has `testDelivery()` return a
+  new `WebhookTestDelivery`. In PHP that would change a released return type,
+  which is breaking, so it waits for a major version.
 
 ### Not yet exposed
 

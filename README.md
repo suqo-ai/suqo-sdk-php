@@ -552,26 +552,31 @@ already on SUQO for consent. Then act as it with `withAccount()`. That returns a
 new client whose every request carries the `Suqo-Account` header.
 
 ```php
-use Suqo\Model\SubSellerConsent;
-use Suqo\Params\SubSellerRegistrationParams;
-use Suqo\Params\Upload;
+use Suqo\Model\SubSellerRegistration;
+use Suqo\Params\RegisterSubSellerParams;
+use Suqo\Params\VerifySubSellerConsentParams;
 
-$result = $suqo->subSellers->register(new SubSellerRegistrationParams(
+$result = $suqo->subSellers->register(new RegisterSubSellerParams(
     email: 'tea@example.com',
     legalBusinessName: 'Himalayan Tea Pvt. Ltd.',
     contactPersonName: 'Sita Sharma',
     businessAddress: 'Ilam, Koshi',
-    taxDocumentType: 'pan',                            // or 'vat'
+    registrationDocument: new SplFileInfo('/srv/kyc/pan.pdf'),
+    taxDocumentType: 'pan',                            // optional; or 'vat'
     number: '123456789',
-    registrationDocument: Upload::fromPath('/srv/kyc/pan.pdf'),
 ));
 
-if ($result instanceof SubSellerConsent) {
+$subSeller = $result->subSeller;
+
+if ($result->result === SubSellerRegistration::CONSENT_REQUESTED) {
     // The email is already on SUQO: the business got a code by email.
-    $result = $suqo->subSellers->verifyConsent($result->consentId, '482913');
+    $subSeller = $suqo->subSellers->verifyConsent(
+        $result->consentId,
+        new VerifySubSellerConsentParams(code: '482913'),
+    );
 }
 
-$shop = $suqo->withAccount($result->id);              // usr_…
+$shop = $suqo->withAccount($subSeller->id);           // usr_…
 $shop->customers->list();                             // its customers, as seen by you
 
 foreach ($suqo->subSellers->autoPaging() as $sub) {
@@ -579,10 +584,11 @@ foreach ($suqo->subSellers->autoPaging() as $sub) {
 }
 ```
 
-A new business stays `KYC_VERIFICATION_PENDING`, and its billing endpoints are
-blocked until SUQO approves it. After a rejection, `resubmitKyc()` sends the
-fields again. `subSellers` calls themselves are refused on a `withAccount()`
-client.
+A new business with a tax document starts at `KYC_VERIFICATION_PENDING`; without
+one it stays `KYC_INCOMPLETE`. Either way its billing endpoints are blocked until
+SUQO approves it. After a rejection, `resubmitKyc()` sends the
+fields again. `subSellers` calls themselves throw `SuqoConfigError` on a
+`withAccount()` client.
 
 ## Notification settings
 
@@ -595,15 +601,15 @@ integration. Both are on until changed, and they only exist on a
 `withAccount()` client.
 
 ```php
-use Suqo\Params\NotificationSettingsParams;
+use Suqo\Params\UpdateNotificationSettingsParams;
 
 $shop = $suqo->withAccount('usr_8c1d2e3f4');
 
-$shop->notificationSettings->update(new NotificationSettingsParams(
+$shop->notificationSettings->update(new UpdateNotificationSettingsParams(
     buyerSmsNotificationsEnabled: false,
 ));
 
-echo $shop->notificationSettings->read()->buyerEmailNotificationsEnabled ? 'email on' : 'email off';
+echo $shop->notificationSettings->retrieve()->buyerEmailNotificationsEnabled ? 'email on' : 'email off';
 ```
 
 ## Examples
@@ -632,7 +638,7 @@ SUQO_API_KEY=su_test_key_… php examples/create_subscription.php pbp_3n9k2x
 SUQO_API_KEY=su_test_key_… php examples/checkout_session.php pbp_3n9k2x
 SUQO_API_KEY=su_test_key_… php examples/manage_webhooks.php https://example.com/hooks/suqo
 SUQO_API_KEY=su_test_key_… php examples/manage_sub_sellers.php register \
-    tea@example.com pan 123456789 ./pan.pdf "Himalayan Tea Pvt. Ltd." "Sita Sharma" "Ilam, Koshi"
+    tea@example.com ./pan.pdf "Himalayan Tea Pvt. Ltd." "Sita Sharma" "Ilam, Koshi" pan 123456789
 SUQO_API_KEY=su_test_key_… php examples/manage_sub_sellers.php act usr_8c1d2e3f4
 SUQO_API_KEY=su_test_key_… php examples/manage_notification_settings.php usr_8c1d2e3f4 sms off
 ```

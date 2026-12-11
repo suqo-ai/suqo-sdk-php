@@ -23,7 +23,6 @@ require $autoload;
 
 use Suqo\Exception\SuqoConfigError;
 use Suqo\Exception\SuqoError;
-use Suqo\Params\Upload;
 use Suqo\SuqoClient;
 
 const SESSION_KEY = 'suqo_api_key';
@@ -155,11 +154,14 @@ function actingAccount(): ?string
 }
 
 /**
- * A file from a multipart form field as an SDK Upload, or null when none was
- * chosen. The browser's filename is kept, so the content type follows its
- * extension.
+ * A file from a multipart form field as an SDK UploadFile, or null when none
+ * was chosen. PHP stores the upload under a temporary name with no extension,
+ * so the browser's filename is passed explicitly: the API checks the
+ * extension against the content.
+ *
+ * @return array{filename: string, content: string}|null
  */
-function uploaded(string $name): ?Upload
+function uploaded(string $name): ?array
 {
     $file = $_FILES[$name] ?? null;
 
@@ -173,7 +175,9 @@ function uploaded(string $name): ?Upload
         return null;
     }
 
-    return Upload::fromPath($tmp, filename: basename((string) $file['name']));
+    $content = file_get_contents($tmp);
+
+    return $content === false ? null : ['filename' => basename((string) $file['name']), 'content' => $content];
 }
 
 /**

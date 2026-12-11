@@ -134,7 +134,8 @@ properties and `toArray()`.
 | `PlanChangeQuote` | `type`, `basis`, `currentDailyRate`, `newDailyRate`, `remainingDays` / `amountDue` / `daysAdded` (`?int`), `newExpiryDate`, `checkoutSessionId`, `checkoutUrl` |
 | `SubSeller` | `id` (a `usr_…` public id), `email`, `legalBusinessName`, `kyc` (`?SubSellerKyc`), `createdAt` |
 | `SubSellerKyc` | `status`, `rejectionReason` (plain text, only while `KYC_RE_VERIFICATION`), `resubmittedAt`, `verifiedAt` |
-| `SubSellerConsent` | `consentId`, `detail` (`string`, non-null) |
+| `SubSellerConsent` | `consentId` (a `con_…` id), `detail` (`string`, non-null) |
+| `SubSellerRegistration` | `result` (`SubSellerRegistration::CREATED` or `::CONSENT_REQUESTED`, SDK values), `subSeller` (`?SubSeller`), `consentId`, `detail` |
 | `NotificationSettings` | `buyerEmailNotificationsEnabled`, `buyerSmsNotificationsEnabled` (`?bool`) |
 | `Payout` | `payoutId` (a `PYT-…` public id), `status`, `amount`, `providerCharge`, `suqoPlatformFee`, `smsCharge`, `netAmount`, `requestedDate`, `paidDate`, `receiptUrl` |
 | `BankAccount` | `id` (`?int`), `bankName`, `accountName`, `branch`, `accountNumberMasked`, `verifiedAt`, `createdAt`, `updatedAt` |
@@ -510,38 +511,41 @@ wire names, sent verbatim. There is no `extra`: the whole body already is one.
 
 `processingFee` (`?string`) — always sent; `null` clears the fee.
 
-### `SubSellerRegistrationParams`
+### `RegisterSubSellerParams`
 
-`email`, `legalBusinessName`, `contactPersonName`, `businessAddress`,
-`taxDocumentType` (`pan` or `vat`), `number` (at least 9 characters) — required
-`string`s — and `registrationDocument` (`Upload`, required). `phone` (`?string`)
-and `businessLogo` (`?Upload`) are optional. `toWire()` returns the form fields,
-which are sent as `multipart/form-data`.
+`email`, `legalBusinessName`, `contactPersonName`, `businessAddress` — required
+`string`s — and `registrationDocument` (an `UploadFile`, required). Optional:
+`taxDocumentType` (`pan` or `vat`), `number` (at least 9 characters, required with
+`taxDocumentType`), `phone` and `businessLogo` (an `UploadFile`). Without a tax
+document the KYC stays `KYC_INCOMPLETE`. Sent as `multipart/form-data`.
 
-### `SubSellerKycParams`
+### `ResubmitSubSellerKycParams`
 
-The same KYC fields as `SubSellerRegistrationParams` without `email` or `phone`,
-all optional. Only what you set is sent, and the API refuses an empty one with
-400.
+The same KYC fields as `RegisterSubSellerParams` without `email` or `phone`, all
+optional. Only what you set is sent, and `resubmitKyc()` refuses an empty one
+before any request.
 
-### `Upload`
+### `VerifySubSellerConsentParams`
 
-A file for a `multipart/form-data` field: `contents`, `filename` and
-`contentType` (`string`s). Its contents are read into memory when it is built.
+`code` (`string`, required): the one-time code the business gave you.
+
+### `UploadFile`
+
+Not a class: the Naming Map's name for a file input. Pass either an
+`SplFileInfo` or `['filename' => …, 'content' => …]`. A filename is always
+required, because the API checks the extension against the content. The
+transport reads the file when it sends the request.
 
 ```php
-use Suqo\Params\Upload;
-
-$document = Upload::fromPath('/srv/kyc/pan.pdf');               // application/pdf
-$logo = Upload::fromString($bytes, 'logo.png');                 // image/png
+$document = new SplFileInfo('/srv/kyc/pan.pdf');                     // application/pdf
+$logo = ['filename' => 'logo.png', 'content' => $bytes];             // image/png
 ```
 
-`fromPath(string $path, ?string $filename = null, ?string $contentType = null)`
-throws `SuqoConfigError` when the file can't be read. The content type comes from
-the extension (`pdf`, `png`, `jpg`/`jpeg`, `webp`), else
+A file that can't be read throws `SuqoConfigError` before any request. The
+content type comes from the extension (`pdf`, `png`, `jpg`/`jpeg`, `webp`), else
 `application/octet-stream`. The API checks the bytes themselves.
 
-### `NotificationSettingsParams`
+### `UpdateNotificationSettingsParams`
 
 `buyerEmailNotificationsEnabled`, `buyerSmsNotificationsEnabled` (`?bool`). Only
 what you set is sent.

@@ -35,7 +35,7 @@ resources. No network request is made.
 | `maxRetries` | `?int` | `2` | Retries *after* the first attempt, so `2` means three attempts. Must be zero or greater. |
 | `logLevel` | `LogLevel\|string\|null` | `$SUQO_LOG`, else `warn` | `debug`, `info`, `warn`, `error`, `off`. |
 | `httpClient` | `?HttpClientInterface` | `new CurlHttpClient()` | See [http.md](http.md#injecting-a-client). |
-| `account` | `?string` | `null` | A sub-seller's `usr_…` id. Every request carries it as the `Suqo-Account` header, so the client acts as that sub-seller. See [`withAccount`](#withaccount). |
+| `account` | `?string` | `null` | A sub-seller's `usr_…` id. Every request carries it as the `Suqo-Account` header, so the client acts as that sub-seller. See [`withAccount`](#withaccount). Read it back as `$suqo->account`. |
 
 **Throws** `Suqo\Exception\SuqoConfigError` — a missing or malformed key, an
 `environment` that disagrees with the key prefix, an unparseable `environment` or
@@ -62,6 +62,7 @@ construction — the environment is not the caller's call site. An unrecognised
 | Property | Type | Notes |
 | --- | --- | --- |
 | `$suqo->config` | `Config` | The resolved, validated configuration. |
+| `$suqo->account` | `?string` | The sub-seller this client acts as, or `null`. |
 | `$suqo->products` | `Resource\Products` | See [products.md](products.md). |
 | `$suqo->subscriptions` | `Resource\Subscriptions` | See [subscriptions.md](subscriptions.md). |
 | `$suqo->customers` | `Resource\Customers` | See [customers.md](customers.md). |
@@ -78,13 +79,14 @@ All are `readonly`. The `Transport` behind them is private by design.
 ## `withAccount`
 
 ```php
-public function withAccount(?string $account): SuqoClient
+public function withAccount(string $subSellerId): SuqoClient
 ```
 
 A new client with the same key and options that acts as one of your sub-sellers.
-Every request it sends, next-page links included, carries `$account` as the
-`Suqo-Account` header. `null` gives a client that acts as the key's own account
-again. The client you call it on is not changed.
+Every request it sends, next-page links included, carries `$subSellerId` as the
+`Suqo-Account` header. The client you call it on is not changed; keep it to act
+as the key's own account. `$shop->account` reads the bound id, or `null` on a
+client without one.
 
 ```php
 $shop = $suqo->withAccount('usr_8c1d2e3f4');
@@ -96,8 +98,8 @@ $suqo->subscriptions->list();                 // still your own
 The API decides what acting as a sub-seller means. Its customers, subscriptions,
 checkout sessions, webhooks, payouts and bank accounts are kept separately for
 each parent that acts for it, so you see only your own rows. `subSellers` calls
-are refused with 403 on such a client: only the key's own account manages
-sub-sellers. An id that isn't one of your active sub-sellers is also a 403.
+throw `SuqoConfigError` on such a client, before any request: only the key's own
+account manages sub-sellers. An id that isn't one of your active sub-sellers is also a 403.
 
 **Throws** `SuqoConfigError` on a blank id, or one that holds a control
 character such as a line break.

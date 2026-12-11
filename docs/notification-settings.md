@@ -14,7 +14,7 @@ not here.
 
 | Operation | Run it |
 | --- | --- |
-| [`read`](#read) | `php examples/manage_notification_settings.php <usr_id>` |
+| [`retrieve`](#retrieve) | `php examples/manage_notification_settings.php <usr_id>` |
 | [`update`](#update) | `php examples/manage_notification_settings.php <usr_id> <email\|sms> <on\|off>` |
 
 ## The record
@@ -22,24 +22,24 @@ not here.
 `Suqo\Model\NotificationSettings` — `buyerEmailNotificationsEnabled`,
 `buyerSmsNotificationsEnabled` (`?bool`), plus `toArray()`.
 
-## `read`
+## `retrieve`
 
 ```php
-public function read(?Cancellation $cancellation = null): NotificationSettings
+public function retrieve(?Cancellation $cancellation = null): NotificationSettings
 ```
 
 `GET /api/v1/configurations/notifications/`. The first read creates the pair,
 both on, so it never answers 404.
 
 ```php
-$settings = $suqo->withAccount('usr_8c1d2e3f4')->notificationSettings->read();
+$settings = $suqo->withAccount('usr_8c1d2e3f4')->notificationSettings->retrieve();
 ```
 
 ## `update`
 
 ```php
 public function update(
-    NotificationSettingsParams $params,
+    UpdateNotificationSettingsParams $params,
     ?Cancellation $cancellation = null,
 ): NotificationSettings
 ```
@@ -48,11 +48,11 @@ public function update(
 sent.
 
 ```php
-use Suqo\Params\NotificationSettingsParams;
+use Suqo\Params\UpdateNotificationSettingsParams;
 
 $shop = $suqo->withAccount('usr_8c1d2e3f4');
 
-$shop->notificationSettings->update(new NotificationSettingsParams(
+$shop->notificationSettings->update(new UpdateNotificationSettingsParams(
     buyerSmsNotificationsEnabled: false,
 ));
 ```

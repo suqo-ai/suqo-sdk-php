@@ -10,8 +10,9 @@ $pendingConsent = is_string($pendingConsent) ? $pendingConsent : '';
 
 $kycFields = static function (bool $required): string {
     $req = $required ? ' required' : '';
-    // Resubmission sends only what is set, so it needs a "leave as is" choice.
-    $blank = $required ? '' : '<option value="">unchanged</option>';
+    // The tax document is optional on both forms: registering without it leaves
+    // the KYC at KYC_INCOMPLETE, and a resubmission sends only what is set.
+    $blank = $required ? '<option value="">none yet</option>' : '<option value="">unchanged</option>';
 
     return <<<HTML
         <div class="row">
@@ -26,7 +27,7 @@ $kycFields = static function (bool $required): string {
                     <option value="vat">vat</option>
                 </select>
             </div>
-            <div><label>number <span class="muted">— at least 9 characters</span></label><input name="number"{$req}></div>
+            <div><label>number <span class="muted">— at least 9 characters; required with a tax document type</span></label><input name="number"></div>
         </div>
         <div class="row">
             <div><label>registration_document <span class="muted">— PDF, PNG, JPG or WEBP</span></label><input type="file" name="registration_document" accept=".pdf,.png,.jpg,.jpeg,.webp"{$req}></div>
@@ -36,7 +37,7 @@ $kycFields = static function (bool $required): string {
 };
 ?>
 <h1>Sub-sellers</h1>
-<p class="lede">The businesses your account acts for. These calls always run as the key's own account: the API refuses them under the <code>Suqo-Account</code> header, so the playground drops it here even while you act as one.</p>
+<p class="lede">The businesses your account acts for. These calls always run as the key's own account: the SDK refuses them on a <code>withAccount()</code> client, so the playground drops the account here even while you act as one.</p>
 
 <?php require __DIR__ . '/_error.php'; ?>
 
@@ -99,7 +100,7 @@ $kycFields = static function (bool $required): string {
         <?= $kycFields(true) ?>
         <div class="actions"><button type="submit">Register</button></div>
     </form>
-    <p class="muted" style="margin-bottom:0">It starts at <code>KYC_VERIFICATION_PENDING</code>, and its billing endpoints are blocked until SUQO approves it. If the email is already on SUQO, nothing is created: you get a consent id back (202), and the business gets a code.</p>
+    <p class="muted" style="margin-bottom:0">With a tax document it starts at <code>KYC_VERIFICATION_PENDING</code> (without one, <code>KYC_INCOMPLETE</code> until a resubmission completes it), and its billing endpoints are blocked until SUQO approves it. If the email is already on SUQO, nothing is created: the result is <code>consent_requested</code> with a consent id (the API answers 202), and the business gets a code.</p>
 </div>
 
 <h2>Add a business already on SUQO <span class="muted">— <code>requestConsent()</code>, then <code>verifyConsent()</code></span></h2>

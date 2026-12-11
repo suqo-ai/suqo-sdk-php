@@ -37,7 +37,7 @@ declare(strict_types=1);
         <tr><td><a href="/bank-accounts">Bank accounts</a></td><td class="num">bankAccounts-&gt;list() / create() / read() / sendOtp() / update() / delete()</td></tr>
         <tr><td><a href="/byop">BYOP</a></td><td class="num">byop-&gt;paymentMethods() / updateCredentials() / updateFee()</td></tr>
         <tr><td><a href="/sub-sellers">Sub-sellers</a></td><td class="num">subSellers-&gt;autoPaging() / register() / requestConsent() / verifyConsent() / resubmitKyc(); withAccount()</td></tr>
-        <tr><td><a href="/notifications">Notifications</a></td><td class="num">notificationSettings-&gt;read() / update() — while acting as a sub-seller</td></tr>
+        <tr><td><a href="/notifications">Notifications</a></td><td class="num">notificationSettings-&gt;retrieve() / update() — while acting as a sub-seller</td></tr>
         <tr><td><a href="/webhooks">Webhooks</a></td><td class="num">webhooks-&gt;list() / create() / update() / delete() / secret() / testDelivery() (with deliveryId)</td></tr>
         <tr><td><a href="/webhook">Verify</a></td><td class="num">Webhook::verify() — no client, no key</td></tr>
     </table>

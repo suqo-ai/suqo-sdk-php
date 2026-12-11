@@ -19,7 +19,7 @@ Everything is namespaced under `Suqo\`, PSR-4 from `src/`.
 | [bank-accounts.md](bank-accounts.md) | `Resource\BankAccounts` — `list`, `create`, `read`, `update`, `delete`, `sendOtp` |
 | [byop.md](byop.md) | `Resource\Byop` — `paymentMethods`, `updateCredentials`, `updateFee` |
 | [sub-sellers.md](sub-sellers.md) | `Resource\SubSellers` — `list`, `autoPaging`, `register`, `requestConsent`, `verifyConsent`, `resubmitKyc` |
-| [notification-settings.md](notification-settings.md) | `Resource\NotificationSettings` — `read`, `update` |
+| [notification-settings.md](notification-settings.md) | `Resource\NotificationSettings` — `retrieve`, `update` |
 | [webhooks.md](webhooks.md) | `Webhook::verify`, `SuqoClient::verifyWebhook`, and `Resource\Webhooks` — the eight management operations |
 | [errors.md](errors.md) | the exception hierarchy, error fields, `ErrorMapper` |
 | [models.md](models.md) | response models, params objects, `SubscriptionStatus` |
@@ -36,7 +36,7 @@ Everything callable, in one table.
 | Call | Returns | Page |
 | --- | --- | --- |
 | `new SuqoClient(…)` | `SuqoClient` | [client](client.md#__construct) |
-| `$suqo->withAccount(…)` | `SuqoClient` | [client](client.md#withaccount) |
+| `$suqo->withAccount(…)` / `$suqo->account` | `SuqoClient` / `?string` | [client](client.md#withaccount) |
 | `SuqoClient::verifyWebhook(…)` | `bool` | [webhooks](webhooks.md#suqoclientverifywebhook) |
 | `$suqo->products->list(…)` | `Page<Product>` | [products](products.md#list) |
 | `$suqo->products->autoPaging(…)` | `Generator<int, Product>` | [products](products.md#autopaging) |
@@ -72,11 +72,11 @@ Everything callable, in one table.
 | `$suqo->byop->updateFee(…)` | `ByopFee` | [byop](byop.md#updatefee) |
 | `$suqo->subSellers->list(…)` | `Page<SubSeller>` | [sub-sellers](sub-sellers.md#list) |
 | `$suqo->subSellers->autoPaging(…)` | `Generator<int, SubSeller>` | [sub-sellers](sub-sellers.md#autopaging) |
-| `$suqo->subSellers->register(…)` | `SubSeller\|SubSellerConsent` | [sub-sellers](sub-sellers.md#register) |
+| `$suqo->subSellers->register(…)` | `SubSellerRegistration` | [sub-sellers](sub-sellers.md#register) |
 | `$suqo->subSellers->requestConsent(…)` | `SubSellerConsent` | [sub-sellers](sub-sellers.md#requestconsent) |
 | `$suqo->subSellers->verifyConsent(…)` | `SubSeller` | [sub-sellers](sub-sellers.md#verifyconsent) |
 | `$suqo->subSellers->resubmitKyc(…)` | `SubSeller` | [sub-sellers](sub-sellers.md#resubmitkyc) |
-| `$suqo->notificationSettings->read(…)` | `NotificationSettings` | [notification-settings](notification-settings.md#read) |
+| `$suqo->notificationSettings->retrieve(…)` | `NotificationSettings` | [notification-settings](notification-settings.md#retrieve) |
 | `$suqo->notificationSettings->update(…)` | `NotificationSettings` | [notification-settings](notification-settings.md#update) |
 | `$suqo->webhooks->list(…)` | `list<WebhookEndpoint>` | [webhooks](webhooks.md#list) |
 | `$suqo->webhooks->create(…)` | `WebhookEndpoint` | [webhooks](webhooks.md#create) |
@@ -99,7 +99,6 @@ Everything callable, in one table.
 | `IntervalType::parse(…)` | `IntervalType\|string\|null` | [models](models.md#intervaltype) |
 | `CheckoutItem::billingPeriod(…)` / `::inline(…)` | `CheckoutItem` | [models](models.md#checkoutitem) |
 | `PlanChangeParams::billingPeriod(…)` / `::inline(…)` | `PlanChangeParams` | [models](models.md#planchangeparams) |
-| `Upload::fromPath(…)` / `::fromString(…)` | `Upload` | [models](models.md#upload) |
 | `<Params>::toWire()` / `::fromWire(…)` | `array` / that params object | [models](models.md#params-objects) |
 | `Cancellation::none()` / `->cancel()` / `->isCancelled()` | `Cancellation` / `void` / `bool` | [http](http.md#cancellation) |
 | `Pagination::autoPage(…)` | `Generator<int, T>` | [http](http.md#paginationautopage) |

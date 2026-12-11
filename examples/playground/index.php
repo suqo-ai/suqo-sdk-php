@@ -19,7 +19,7 @@ require __DIR__ . '/bootstrap.php';
 use Suqo\Config;
 use Suqo\Exception\SuqoConfigError;
 use Suqo\Model\WebhookEvent;
-use Suqo\Model\SubSellerConsent;
+use Suqo\Model\SubSellerRegistration;
 use Suqo\Params\BankAccountParams;
 use Suqo\Params\BankAccountUpdateParams;
 use Suqo\Params\ByopCredentialsParams;
@@ -32,10 +32,11 @@ use Suqo\Params\CustomerCreateParams;
 use Suqo\Params\CustomerInput;
 use Suqo\Params\CustomerShipping;
 use Suqo\Params\CustomerUpdateParams;
-use Suqo\Params\NotificationSettingsParams;
 use Suqo\Params\PlanChangeParams;
-use Suqo\Params\SubSellerKycParams;
-use Suqo\Params\SubSellerRegistrationParams;
+use Suqo\Params\RegisterSubSellerParams;
+use Suqo\Params\ResubmitSubSellerKycParams;
+use Suqo\Params\UpdateNotificationSettingsParams;
+use Suqo\Params\VerifySubSellerConsentParams;
 use Suqo\Params\UpdateBillingCycleParams;
 use Suqo\Params\WebhookParams;
 use Suqo\Params\WebhookUpdateParams;
@@ -900,7 +901,7 @@ switch ($route) {
         assertCsrf();
 
         $document = uploaded('registration_document');
-        $required = ['email', 'legal_business_name', 'contact_person_name', 'business_address', 'tax_document_type', 'number'];
+        $required = ['email', 'legal_business_name', 'contact_person_name', 'business_address'];
         $missing = array_values(array_filter($required, static fn (string $field): bool => post($field) === null));
 
         if ($missing !== [] || $document === null) {
@@ -908,14 +909,16 @@ switch ($route) {
             redirect('/sub-sellers');
         }
 
-        $params = new SubSellerRegistrationParams(
+        // Without a tax document type and number the KYC stays KYC_INCOMPLETE
+        // until a resubmission sends them.
+        $params = new RegisterSubSellerParams(
             email: (string) post('email'),
             legalBusinessName: (string) post('legal_business_name'),
             contactPersonName: (string) post('contact_person_name'),
             businessAddress: (string) post('business_address'),
-            taxDocumentType: (string) post('tax_document_type'),
-            number: (string) post('number'),
             registrationDocument: $document,
+            taxDocumentType: post('tax_document_type'),
+            number: post('number'),
             phone: post('phone'),
             businessLogo: uploaded('business_logo'),
         );
@@ -924,12 +927,12 @@ switch ($route) {
 
         if ($error !== null) {
             flash('error', describeError($error));
-        } elseif ($result instanceof SubSellerConsent) {
+        } elseif ($result?->result === SubSellerRegistration::CONSENT_REQUESTED) {
             // The email is already on SUQO: nothing was created.
-            flash('info', sprintf('%s Consent id: %s', $result->detail, $result->consentId ?? '-'));
+            flash('info', sprintf('%s Consent id: %s', $result->detail ?? '', $result->consentId ?? '-'));
             $_SESSION['suqo_consent'] = $result->consentId;
-        } elseif ($result !== null) {
-            flash('ok', sprintf('Registered %s, KYC %s.', $result->id ?? '-', $result->kyc?->status ?? '-'));
+        } elseif ($result?->subSeller !== null) {
+            flash('ok', sprintf('Registered %s, KYC %s.', $result->subSeller->id ?? '-', $result->subSeller->kyc?->status ?? '-'));
         }
 
         redirect('/sub-sellers');
@@ -967,7 +970,7 @@ switch ($route) {
             redirect('/sub-sellers');
         }
 
-        [$sub, $error] = attempt(static fn (SuqoClient $suqo) => $suqo->subSellers->verifyConsent($consentId, $code), asOwner: true);
+        [$sub, $error] = attempt(static fn (SuqoClient $suqo) => $suqo->subSellers->verifyConsent($consentId, new VerifySubSellerConsentParams(code: $code)), asOwner: true);
 
         if ($error !== null) {
             flash('error', describeError($error));
@@ -988,8 +991,9 @@ switch ($route) {
             redirect('/sub-sellers');
         }
 
-        // Only what is filled in is sent; the API refuses an empty one.
-        $params = new SubSellerKycParams(
+        // Only what is filled in is sent; the SDK refuses an empty one before
+        // any request.
+        $params = new ResubmitSubSellerKycParams(
             legalBusinessName: post('legal_business_name'),
             contactPersonName: post('contact_person_name'),
             businessAddress: post('business_address'),
@@ -1014,7 +1018,7 @@ switch ($route) {
         $error = null;
 
         if (actingAccount() !== null) {
-            [$settings, $error] = attempt(static fn (SuqoClient $suqo) => $suqo->notificationSettings->read());
+            [$settings, $error] = attempt(static fn (SuqoClient $suqo) => $suqo->notificationSettings->retrieve());
         }
 
         view('notifications', ['settings' => $settings, 'error' => $error]);
@@ -1025,7 +1029,7 @@ switch ($route) {
         assertCsrf();
 
         // Both switches are sent: an unticked box is an explicit false.
-        $params = new NotificationSettingsParams(
+        $params = new UpdateNotificationSettingsParams(
             buyerEmailNotificationsEnabled: post('buyer_email') === '1',
             buyerSmsNotificationsEnabled: post('buyer_sms') === '1',
         );
