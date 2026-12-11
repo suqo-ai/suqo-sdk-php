@@ -176,6 +176,7 @@ Every real release adds a row, marked `Shipped` once it is actually published.
 | `1.0.0` | `v1` | Stability promotion | Shipped |
 | `1.1.0` | `v1` | See CHANGELOG | Shipped |
 | `1.2.0` | `v1` | See CHANGELOG | Shipped |
+| `1.3.0` | `v1` | See CHANGELOG | Shipped |
 
 ## Stability, from 1.0.0
 
