@@ -1,5 +1,7 @@
 # Customers
 
+_Runnable: [examples/list_customers.php](../examples/list_customers.php)._
+
 `$suqo->customers` — `Suqo\Resource\Customers`. A customer record is also
 created implicitly the first time someone subscribes, through
 [`subscriptions->create()`](subscriptions.md#create)'s `customer` field;

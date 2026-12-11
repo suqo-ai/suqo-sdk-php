@@ -7,6 +7,7 @@ namespace Suqo\Http;
 use Closure;
 use Suqo\Cancellation;
 use Suqo\Config;
+use Suqo\Constants;
 use Suqo\Exception\CancelledError;
 use Suqo\Exception\ErrorMapper;
 use Suqo\Exception\NetworkError;
@@ -56,11 +57,50 @@ final class Transport
     ): TransportResponse {
         $cancellation ??= Cancellation::none();
         $url = $this->urls->build($path, $query);
+        $serialised = $body === null ? null : self::serialise($body);
+        $contentType = $serialised === null ? null : 'application/json';
 
         return $this->retry->execute(
             $method,
             $cancellation,
-            fn (): TransportResponse => $this->attempt($method, $url, $body, $cancellation),
+            fn (): TransportResponse => $this->attempt($method, $url, $serialised, $contentType, $cancellation),
+        );
+    }
+
+    /**
+     * The sub-seller this transport acts as (the `Suqo-Account` header), or
+     * null for the key's own account.
+     */
+    public function account(): ?string
+    {
+        return $this->config->account;
+    }
+
+    /**
+     * A `multipart/form-data` request against a path from the §6.1 endpoint
+     * table, for the routes that take file uploads. Same headers, timeout,
+     * cancellation, error mapping and retry policy as {@see self::request()};
+     * only the body and its Content-Type differ.
+     *
+     * @param array<string, mixed> $fields Wire name => text value or UploadFile
+     *        (an `SplFileInfo`, or `['filename' => …, 'content' => …]`).
+     *
+     * @throws SuqoError
+     */
+    public function requestMultipart(
+        string $method,
+        string $path,
+        array $fields,
+        ?Cancellation $cancellation = null,
+    ): TransportResponse {
+        $cancellation ??= Cancellation::none();
+        $url = $this->urls->build($path);
+        $form = MultipartBody::encode($fields);
+
+        return $this->retry->execute(
+            $method,
+            $cancellation,
+            fn (): TransportResponse => $this->attempt($method, $url, $form->body, $form->contentType, $cancellation),
         );
     }
 
@@ -97,21 +137,23 @@ final class Transport
         return $this->retry->execute(
             'GET',
             $cancellation,
-            fn (): TransportResponse => $this->attempt('GET', $url, null, $cancellation),
+            fn (): TransportResponse => $this->attempt('GET', $url, null, null, $cancellation),
         );
     }
 
     /**
      * §6.5 — the request lifecycle. One attempt; one request id.
      *
-     * @param array<string, mixed>|null $body
+     * @param string|null $serialised  The encoded body, or null when absent.
+     * @param string|null $contentType Its Content-Type; null with no body.
      *
      * @throws SuqoError
      */
     private function attempt(
         string $method,
         string $url,
-        ?array $body,
+        ?string $serialised,
+        ?string $contentType,
         Cancellation $cancellation,
     ): TransportResponse {
         if ($cancellation->isCancelled()) {
@@ -121,8 +163,7 @@ final class Transport
         // §6.4 — one identifier per attempt, sent and reported. Each retry
         // attempt is a distinct request and carries a fresh id.
         $requestId = ($this->requestIdFactory)();
-        $serialised = $body === null ? null : self::serialise($body);
-        $headers = $this->buildHeaders($requestId, $serialised !== null);
+        $headers = $this->buildHeaders($requestId, $contentType);
 
         $this->logger->debug('request', ['method' => $method, 'url' => $url, 'request_id' => $requestId]);
 
@@ -220,15 +261,21 @@ final class Transport
      *
      * @return array<string, string>
      */
-    private function buildHeaders(string $requestId, bool $hasBody): array
+    private function buildHeaders(string $requestId, ?string $contentType): array
     {
         $headers = [
             'Authorization' => 'Bearer ' . $this->config->apiKey,
             'X-Request-Id' => $requestId,
         ];
 
-        if ($hasBody) {
-            $headers['Content-Type'] = 'application/json';
+        // A parent's key acting as one of its sub-sellers. Pagination follows
+        // `next` links through here too, so every page is read as that account.
+        if ($this->config->account !== null) {
+            $headers[Constants::ACCOUNT_HEADER] = $this->config->account;
+        }
+
+        if ($contentType !== null) {
+            $headers['Content-Type'] = $contentType;
         }
 
         return $headers;

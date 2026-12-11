@@ -18,10 +18,16 @@ Everything is namespaced under `Suqo\`, PSR-4 from `src/`.
 | [payouts.md](payouts.md) | `Resource\Payouts` — `list`, `autoPaging`, `create`, `read` |
 | [bank-accounts.md](bank-accounts.md) | `Resource\BankAccounts` — `list`, `create`, `read`, `update`, `delete`, `sendOtp` |
 | [byop.md](byop.md) | `Resource\Byop` — `paymentMethods`, `updateCredentials`, `updateFee` |
+| [sub-sellers.md](sub-sellers.md) | `Resource\SubSellers` — `list`, `autoPaging`, `register`, `requestConsent`, `verifyConsent`, `resubmitKyc` |
+| [notification-settings.md](notification-settings.md) | `Resource\NotificationSettings` — `retrieve`, `update` |
 | [webhooks.md](webhooks.md) | `Webhook::verify`, `SuqoClient::verifyWebhook`, and `Resource\Webhooks` — the eight management operations |
 | [errors.md](errors.md) | the exception hierarchy, error fields, `ErrorMapper` |
 | [models.md](models.md) | response models, params objects, `SubscriptionStatus` |
 | [http.md](http.md) | the HTTP layer, retries, pagination, cancellation, logging |
+
+Every resource page opens with a link to its runnable script in
+[examples/](../examples/), and every API route has a call in one of them. The
+[README](../README.md#examples) lists the scripts.
 
 ## Method map
 
@@ -30,6 +36,7 @@ Everything callable, in one table.
 | Call | Returns | Page |
 | --- | --- | --- |
 | `new SuqoClient(…)` | `SuqoClient` | [client](client.md#__construct) |
+| `$suqo->withAccount(…)` / `$suqo->account` | `SuqoClient` / `?string` | [client](client.md#withaccount) |
 | `SuqoClient::verifyWebhook(…)` | `bool` | [webhooks](webhooks.md#suqoclientverifywebhook) |
 | `$suqo->products->list(…)` | `Page<Product>` | [products](products.md#list) |
 | `$suqo->products->autoPaging(…)` | `Generator<int, Product>` | [products](products.md#autopaging) |
@@ -63,6 +70,14 @@ Everything callable, in one table.
 | `$suqo->byop->paymentMethods(…)` | `list<PaymentMethod>` | [byop](byop.md#paymentmethods) |
 | `$suqo->byop->updateCredentials(…)` | `DetailResponse` | [byop](byop.md#updatecredentials) |
 | `$suqo->byop->updateFee(…)` | `ByopFee` | [byop](byop.md#updatefee) |
+| `$suqo->subSellers->list(…)` | `Page<SubSeller>` | [sub-sellers](sub-sellers.md#list) |
+| `$suqo->subSellers->autoPaging(…)` | `Generator<int, SubSeller>` | [sub-sellers](sub-sellers.md#autopaging) |
+| `$suqo->subSellers->register(…)` | `SubSellerRegistration` | [sub-sellers](sub-sellers.md#register) |
+| `$suqo->subSellers->requestConsent(…)` | `SubSellerConsent` | [sub-sellers](sub-sellers.md#requestconsent) |
+| `$suqo->subSellers->verifyConsent(…)` | `SubSeller` | [sub-sellers](sub-sellers.md#verifyconsent) |
+| `$suqo->subSellers->resubmitKyc(…)` | `SubSeller` | [sub-sellers](sub-sellers.md#resubmitkyc) |
+| `$suqo->notificationSettings->retrieve(…)` | `NotificationSettings` | [notification-settings](notification-settings.md#retrieve) |
+| `$suqo->notificationSettings->update(…)` | `NotificationSettings` | [notification-settings](notification-settings.md#update) |
 | `$suqo->webhooks->list(…)` | `list<WebhookEndpoint>` | [webhooks](webhooks.md#list) |
 | `$suqo->webhooks->create(…)` | `WebhookEndpoint` | [webhooks](webhooks.md#create) |
 | `$suqo->webhooks->read(…)` | `WebhookEndpoint` | [webhooks](webhooks.md#read) |
@@ -72,7 +87,7 @@ Everything callable, in one table.
 | `$suqo->webhooks->secret(…)` | `SigningSecret` | [webhooks](webhooks.md#secret) |
 | `$suqo->webhooks->testDelivery(…)` | `DetailResponse` | [webhooks](webhooks.md#testdelivery) |
 | `Webhook::verify(…)` | `bool` | [webhooks](webhooks.md#verify) |
-| `Config::resolve(…)` | `Config` | [client](client.md#configresolve) |
+| `Config::resolve(…)` / `->withAccount(…)` | `Config` | [client](client.md#configresolve) |
 | `Environment::baseUrl()` | `string` | [client](client.md#environmentbaseurl) |
 | `LogLevel::severity()` / `::emits()` | `int` / `bool` | [client](client.md#loglevelseverity) |
 | `Model::toArray()` | `array` | [models](models.md#modeltoarray) |
@@ -87,7 +102,7 @@ Everything callable, in one table.
 | `<Params>::toWire()` / `::fromWire(…)` | `array` / that params object | [models](models.md#params-objects) |
 | `Cancellation::none()` / `->cancel()` / `->isCancelled()` | `Cancellation` / `void` / `bool` | [http](http.md#cancellation) |
 | `Pagination::autoPage(…)` | `Generator<int, T>` | [http](http.md#paginationautopage) |
-| `Transport::request()` / `->url()` / `->getAbsolute()` | `TransportResponse` / `string` / `TransportResponse` | [http](http.md#transport) |
+| `Transport::request()` / `->requestMultipart()` / `->url()` / `->getAbsolute()` | `TransportResponse` / `TransportResponse` / `string` / `TransportResponse` | [http](http.md#transport) |
 | `RetryPolicy::execute()` / `::isEligible()` / `::computeDelayMs()` | `mixed` / `bool` / `int` | [http](http.md#retrypolicy) |
 | `UrlBuilder::build(…)` | `string` | [http](http.md#urlbuilderbuild) |
 | `HttpClientInterface::send(…)` | `HttpResponse` | [http](http.md#httpclientinterfacesend) |

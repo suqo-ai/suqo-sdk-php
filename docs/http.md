@@ -314,12 +314,44 @@ Per attempt it sets:
 | --- | --- |
 | `Authorization` | `Bearer {apiKey}` |
 | `X-Request-Id` | a fresh UUID v4 — **one per attempt**, so a retry carries a new id |
+| `Suqo-Account` | the sub-seller id, only on a client built with an `account` (see [client.md](client.md#withaccount)) |
 | `Content-Type` | `application/json`, only when a body exists |
 
 No `User-Agent` is sent.
 
 A body that fails to parse as JSON becomes `null` rather than an exception, on both
 the success and error paths.
+
+### `Transport::requestMultipart`
+
+```php
+public function requestMultipart(
+    string $method,
+    string $path,
+    array $fields,
+    ?Cancellation $cancellation = null,
+): TransportResponse
+```
+
+A `multipart/form-data` request, for the routes that take file uploads
+(sub-seller registration and KYC). `$fields` maps wire names to a text `string`
+or an `UploadFile`: an `SplFileInfo`, read at that point, or
+`['filename' => …, 'content' => …]`. A file that can't be read, or an array without
+a string `filename` and `content`, throws `SuqoConfigError` before any request. The
+content type follows the filename's extension. The body is encoded once, so every attempt sends the
+same bytes under the same boundary. Headers, timeout, cancellation, error mapping
+and retries are as for `request()`; only `Content-Type` changes, to
+`multipart/form-data; boundary=…`. The injected HTTP client still gets a plain
+string body, so `HttpClientInterface` is unchanged.
+
+### `Transport::account`
+
+```php
+public function account(): ?string
+```
+
+The sub-seller the transport acts as (the `Suqo-Account` header), or `null`.
+`subSellers` reads it to refuse its calls on a `withAccount()` client.
 
 ### `Transport::url`
 
@@ -496,6 +528,9 @@ enforced by `composer invariants`. Private constructor; constants and one method
 | `Endpoints::PRODUCTS` | `/api/v1/products` |
 | `Endpoints::SUBSCRIPTIONS` | `/api/v1/subscriptions` |
 | `Endpoints::SUBSCRIPTION_BILLING_CYCLE` | `/api/v1/subscriptions/update-billing-cycle` |
+| `Endpoints::SUB_SELLERS` | `/api/v1/sub-sellers` |
+| `Endpoints::SUB_SELLER_REGISTRATION` | `/api/v1/sub-sellers/registration` |
+| `Endpoints::NOTIFICATION_SETTINGS` | `/api/v1/configurations/notifications` |
 
 ### `Endpoints::subscriptionCancel`
 

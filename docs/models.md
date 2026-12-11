@@ -125,13 +125,18 @@ properties and `toArray()`.
 | `Customer` | `id` (a `cus_…` public id, not an integer), `buyerPhone`, `buyerEmail`, `fullName`, `address`, `createdAt` |
 | `CreateSubscriptionResponse` | `subscriptionId`, `pbpId`, `status` (`SubscriptionStatus\|string\|null`), `checkoutUrl`, `nextBillingCycle`, `createdAt` |
 | `MessageResponse` | `message` (`string`, non-null, `''` when absent) |
-| `DetailResponse` | `detail` (`string`, non-null, `''` when absent) |
+| `DetailResponse` | `detail` (`string`, non-null, `''` when absent), `deliveryId` (`?string`; set only by `webhooks->testDelivery()`) |
 | `CheckoutSession` | `publicId`, `expiresAt`, `checkoutUrl` |
 | `CheckoutSessionDetail` | `publicId`, `lineItems` (`array`, as it arrived), `customerId`, `sellerDetails` (`?CheckoutSeller`), `returnUrl`, `expiresAt`, `completedAt`, `isExpired` (`?bool`) |
 | `CheckoutSeller` | `id`, `phone`, `businessLogo`, `businessName` |
 | `WebhookEndpoint` | `id` (a `whk_…` public id), `event` (`WebhookEvent\|string\|null`), `endpointUrl`, `isActive` (`?bool`), `createdAt` |
 | `SigningSecret` | `signingSecret` (`string`, non-null) |
 | `PlanChangeQuote` | `type`, `basis`, `currentDailyRate`, `newDailyRate`, `remainingDays` / `amountDue` / `daysAdded` (`?int`), `newExpiryDate`, `checkoutSessionId`, `checkoutUrl` |
+| `SubSeller` | `id` (a `usr_…` public id), `email`, `legalBusinessName`, `kyc` (`?SubSellerKyc`), `createdAt` |
+| `SubSellerKyc` | `status`, `rejectionReason` (plain text, only while `KYC_RE_VERIFICATION`), `resubmittedAt`, `verifiedAt` |
+| `SubSellerConsent` | `consentId` (a `con_…` id), `detail` (`string`, non-null) |
+| `SubSellerRegistration` | `result` (`SubSellerRegistration::CREATED` or `::CONSENT_REQUESTED`, SDK values), `subSeller` (`?SubSeller`), `consentId`, `detail` |
+| `NotificationSettings` | `buyerEmailNotificationsEnabled`, `buyerSmsNotificationsEnabled` (`?bool`) |
 | `Payout` | `payoutId` (a `PYT-…` public id), `status`, `amount`, `providerCharge`, `suqoPlatformFee`, `smsCharge`, `netAmount`, `requestedDate`, `paidDate`, `receiptUrl` |
 | `BankAccount` | `id` (`?int`), `bankName`, `accountName`, `branch`, `accountNumberMasked`, `verifiedAt`, `createdAt`, `updatedAt` |
 | `PaymentMethod` | `companyId`, `paymentTypeId`, `paymentType`, `alias`, `logo`, `order` (`?int`), `isActive` / `isConfigured` / `isVerified` (`?bool`), `fee` |
@@ -505,6 +510,45 @@ wire names, sent verbatim. There is no `extra`: the whole body already is one.
 ### `ByopFeeParams`
 
 `processingFee` (`?string`) — always sent; `null` clears the fee.
+
+### `RegisterSubSellerParams`
+
+`email`, `legalBusinessName`, `contactPersonName`, `businessAddress` — required
+`string`s — and `registrationDocument` (an `UploadFile`, required). Optional:
+`taxDocumentType` (`pan` or `vat`), `number` (at least 9 characters, required with
+`taxDocumentType`), `phone` and `businessLogo` (an `UploadFile`). Without a tax
+document the KYC stays `KYC_INCOMPLETE`. Sent as `multipart/form-data`.
+
+### `ResubmitSubSellerKycParams`
+
+The same KYC fields as `RegisterSubSellerParams` without `email` or `phone`, all
+optional. Only what you set is sent, and `resubmitKyc()` refuses an empty one
+before any request.
+
+### `VerifySubSellerConsentParams`
+
+`code` (`string`, required): the one-time code the business gave you.
+
+### `UploadFile`
+
+Not a class: the Naming Map's name for a file input. Pass either an
+`SplFileInfo` or `['filename' => …, 'content' => …]`. A filename is always
+required, because the API checks the extension against the content. The
+transport reads the file when it sends the request.
+
+```php
+$document = new SplFileInfo('/srv/kyc/pan.pdf');                     // application/pdf
+$logo = ['filename' => 'logo.png', 'content' => $bytes];             // image/png
+```
+
+A file that can't be read throws `SuqoConfigError` before any request. The
+content type comes from the extension (`pdf`, `png`, `jpg`/`jpeg`, `webp`), else
+`application/octet-stream`. The API checks the bytes themselves.
+
+### `UpdateNotificationSettingsParams`
+
+`buyerEmailNotificationsEnabled`, `buyerSmsNotificationsEnabled` (`?bool`). Only
+what you set is sent.
 
 ### Inspecting what will be sent
 

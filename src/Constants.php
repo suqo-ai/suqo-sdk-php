@@ -26,6 +26,13 @@ final class Constants
     /** @var string Environment variable holding the API key. */
     public const ENV_API_KEY = 'SUQO_API_KEY';
 
+    /**
+     * @var string Request header naming the sub-seller (`usr_…`) a parent's key
+     *             acts as. Sent on every request of a client built with an
+     *             `account`.
+     */
+    public const ACCOUNT_HEADER = 'Suqo-Account';
+
     /** @var string Environment variable holding the log level. */
     public const ENV_LOG = 'SUQO_LOG';
 

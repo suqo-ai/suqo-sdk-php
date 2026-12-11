@@ -21,6 +21,7 @@ final class Config
         public readonly int $maxRetries,
         public readonly LogLevel $logLevel,
         public readonly HttpClientInterface $httpClient,
+        public readonly ?string $account = null,
     ) {
     }
 
@@ -28,7 +29,10 @@ final class Config
      * §4.2 — resolve_config. An explicitly supplied environment is a check,
      * never an override: it can only agree with the key prefix or fail.
      *
-     * @param float|null $timeout Seconds.
+     * @param float|null  $timeout Seconds.
+     * @param string|null $account A sub-seller's `usr_…` id, sent as the
+     *        `Suqo-Account` header on every request; null acts as the key's
+     *        own account.
      *
      * @throws SuqoConfigError
      */
@@ -39,6 +43,7 @@ final class Config
         ?int $maxRetries = null,
         LogLevel|string|null $logLevel = null,
         ?HttpClientInterface $httpClient = null,
+        ?string $account = null,
     ): self {
         $key = $apiKey ?? self::env(Constants::ENV_API_KEY);
 
@@ -79,7 +84,51 @@ final class Config
             $resolvedRetries,
             self::coerceLogLevel($logLevel) ?? self::logLevelFromEnv() ?? LogLevel::Warn,
             $httpClient ?? new CurlHttpClient(),
+            self::coerceAccount($account),
         );
+    }
+
+    /**
+     * The same configuration acting as another account: a sub-seller's `usr_…`
+     * id, or null for the key's own account.
+     *
+     * @throws SuqoConfigError
+     */
+    public function withAccount(?string $account): self
+    {
+        return new self(
+            $this->apiKey,
+            $this->environment,
+            $this->baseUrl,
+            $this->timeout,
+            $this->maxRetries,
+            $this->logLevel,
+            $this->httpClient,
+            self::coerceAccount($account),
+        );
+    }
+
+    /**
+     * A header value must be one non-blank line: a CR or LF would let the value
+     * inject further headers.
+     *
+     * @throws SuqoConfigError
+     */
+    private static function coerceAccount(?string $account): ?string
+    {
+        if ($account === null) {
+            return null;
+        }
+
+        $account = trim($account);
+
+        if ($account === '' || preg_match('/[\x00-\x1F\x7F]/', $account) === 1) {
+            throw new SuqoConfigError(
+                'Invalid account: expected a sub-seller id such as "usr_…".',
+            );
+        }
+
+        return $account;
     }
 
     /** @throws SuqoConfigError */

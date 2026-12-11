@@ -37,6 +37,16 @@ final class Endpoints
 
     public const BYOP_PAYMENT_METHODS = '/api/v1/byop/payment-methods';
 
+    public const SUB_SELLERS = '/api/v1/sub-sellers';
+
+    /**
+     * Registers a new business, or asks an existing one for consent: the API
+     * picks by whether the email already holds a SUQO account.
+     */
+    public const SUB_SELLER_REGISTRATION = '/api/v1/sub-sellers/registration';
+
+    public const NOTIFICATION_SETTINGS = '/api/v1/configurations/notifications';
+
     /** @var string Template; interpolate via {@see self::customerRead()}. */
     private const CUSTOMER_READ = '/api/v1/customers/{id}';
 
@@ -78,6 +88,12 @@ final class Endpoints
 
     /** @var string Template; interpolate via {@see self::byopFees()}. */
     private const BYOP_FEES = '/api/v1/byop/fees/{id}';
+
+    /** @var string Template; interpolate via {@see self::subSellerKyc()}. */
+    private const SUB_SELLER_KYC = '/api/v1/sub-sellers/{id}/kyc';
+
+    /** @var string Template; interpolate via {@see self::subSellerConsentVerify()}. */
+    private const SUB_SELLER_CONSENT_VERIFY = '/api/v1/sub-sellers/consent/{id}/verify';
 
     public static function customerRead(string $id): string
     {
@@ -147,6 +163,16 @@ final class Endpoints
     public static function byopFees(string $paymentTypeId): string
     {
         return self::interpolate(self::BYOP_FEES, $paymentTypeId);
+    }
+
+    public static function subSellerKyc(string $id): string
+    {
+        return self::interpolate(self::SUB_SELLER_KYC, $id);
+    }
+
+    public static function subSellerConsentVerify(string $consentId): string
+    {
+        return self::interpolate(self::SUB_SELLER_CONSENT_VERIFY, $consentId);
     }
 
     private static function interpolate(string $template, string $id): string

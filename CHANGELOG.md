@@ -8,7 +8,80 @@ project follows [Semantic Versioning](https://semver.org/) as described in
 
 ## [Unreleased]
 
-_Nothing yet._
+Additive — a **MINOR** change under [VERSIONING.md](VERSIONING.md). Syncs the
+`/api/v1` changes in API v1.6.3, sub-sellers included. No existing class, method,
+property type or exception parent moves. Every new constructor argument is
+optional and comes last. New names follow the Naming Map v1.4.
+
+### Added
+
+- `SuqoClient::withAccount($subSellerId)` and a new `account` option on
+  `SuqoClient` and `Config::resolve()`. They act as one of your sub-sellers by
+  sending its `usr_…` id as the `Suqo-Account` header on every request,
+  next-page links included. `$suqo->account` reads the bound id. Adds
+  `Config::$account` and `Config::withAccount()`. A blank id, or one with a
+  control character, raises `SuqoConfigError`.
+- `$suqo->subSellers`:
+  - `list`, `autoPaging`
+  - `register`: `POST /sub-sellers/registration/`. Returns a
+    `SubSellerRegistration` whose `result` is `created` (with `subSeller`), or
+    `consent_requested` (with `consentId`) when the email is already on SUQO.
+    The tax document type and number are optional.
+  - `requestConsent`: the same route with only an email
+  - `verifyConsent($consentId, $params)`: `POST /sub-sellers/consent/{id}/verify/`
+  - `resubmitKyc($subSellerId, $params)`: `PATCH /sub-sellers/{id}/kyc/`. An
+    empty one throws `SuqoConfigError` before any request.
+
+  Every `subSellers` call throws `SuqoConfigError` on a `withAccount()` client.
+  Adds `SubSeller`, `SubSellerKyc`, `SubSellerConsent`, `SubSellerRegistration`,
+  `RegisterSubSellerParams`, `ResubmitSubSellerKycParams` and
+  `VerifySubSellerConsentParams`.
+- `$suqo->notificationSettings` — `retrieve` and `update`
+  (`GET`/`PATCH /configurations/notifications/`). They set a sub-seller's buyer
+  email and SMS notices, on a `withAccount()` client. Adds
+  `NotificationSettings` and `UpdateNotificationSettingsParams`.
+- `multipart/form-data` uploads through `Transport::requestMultipart()`. A file
+  (`UploadFile`) is an `SplFileInfo` or `['filename' => …, 'content' => …]`.
+  The body is encoded in the transport, so `HttpClientInterface` and both
+  bundled clients are unchanged.
+- `DetailResponse::$deliveryId` (`?string`). `webhooks->testDelivery()` now
+  returns the id the test is sent with, which is the `X-SUQO-Delivery-Id` header
+  and the `delivery_id` body field the endpoint receives. Every other
+  `DetailResponse` leaves it null. The Naming Map has `testDelivery()` return a
+  new `WebhookTestDelivery`. In PHP that would change a released return type,
+  which is breaking, so it waits for a major version.
+
+### Not yet exposed
+
+- `GET /products/{public_id}/`. It returns the dashboard's product shape (`id`,
+  flat VAT fields, `user`, `plan[].billing_cycles`), not the list's partner
+  shape (`product_id`, `vat`, `plan[].billing_periods`), so `Product` can't
+  decode it. Held until the API settles which shape it returns.
+
+### Changed
+
+- `Endpoints` gained `SUB_SELLERS`, `SUB_SELLER_REGISTRATION`,
+  `NOTIFICATION_SETTINGS`, `subSellerKyc()` and `subSellerConsentVerify()`.
+- `PATCH /sub-sellers/{usr_id}/kyc-resubmit/`, listed under *Not yet exposed*
+  in 1.2.0, was removed from the API. `resubmitKyc()` uses its replacement.
+- Documentation: new `docs/sub-sellers.md` and `docs/notification-settings.md`,
+  plus `withAccount` in `docs/client.md`, `requestMultipart` and the header in
+  `docs/http.md`, and the new models and params in `docs/models.md`. Every
+  resource page now opens with a link to its runnable example.
+- Playground: the "Endpoints" page is now "Webhooks" (`/webhooks`), and
+  `/endpoints` redirects there. New pages:
+  - Payouts, Bank accounts and BYOP, from 1.2.0.
+  - Sub-sellers: register and resubmit KYC with file uploads, consent and
+    verify, and *Act as*, which is `withAccount()`.
+  - Notifications.
+
+  Other changes: a plan-change preview/apply form on the Subscription page,
+  the test delivery's id on Webhooks, an "acting as" indicator with *Stop
+  acting* in the header, and an updated playground README.
+- Examples: new `manage_sub_sellers.php`, with one subcommand per sub-seller
+  route (`list`, `register`, `consent`, `verify`, `resubmit-kyc`, `act`), and
+  `manage_notification_settings.php`. `manage_webhooks.php` prints the delivery
+  id.
 
 ## [1.2.0] - 2026-11-25
 

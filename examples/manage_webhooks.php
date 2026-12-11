@@ -60,7 +60,10 @@ try {
     echo PHP_EOL, 'created ', $id, PHP_EOL;
 
     // 202 means queued, not delivered: the delivery itself is asynchronous.
-    echo $suqo->webhooks->testDelivery($id)->detail, PHP_EOL;
+    // deliveryId is the X-SUQO-Delivery-Id your endpoint will receive.
+    $queued = $suqo->webhooks->testDelivery($id);
+
+    echo $queued->detail, ' (delivery ', $queued->deliveryId ?? 'n/a', ')', PHP_EOL;
 
     // Pause deliveries without deleting the subscription: a body of exactly
     // {"is_active": false}.

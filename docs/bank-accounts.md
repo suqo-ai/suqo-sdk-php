@@ -1,5 +1,7 @@
 # Bank accounts
 
+_Runnable: [examples/manage_bank_account.php](../examples/manage_bank_account.php)._
+
 `$suqo->bankAccounts` — `Suqo\Resource\BankAccounts`. The account
 [payouts](payouts.md) are paid to — one per seller.
 

@@ -1,5 +1,7 @@
 # Payouts
 
+_Runnable: [examples/request_payout.php](../examples/request_payout.php)._
+
 `$suqo->payouts` — `Suqo\Resource\Payouts`. A payout moves every transaction
 currently due to your verified bank account, less gateway fees, the platform fee
 and unbilled SMS usage. The bank account itself is managed through
