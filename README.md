@@ -625,7 +625,7 @@ Twelve runnable scripts in [examples/](examples/). Each takes the key from
 | [webhook_handler.php](examples/webhook_handler.php)         | A complete endpoint: verify the signature against the raw bytes, then acknowledge.                               |
 | [checkout_session.php](examples/checkout_session.php)       | Opens a checkout session from a `pbpId` plus an inline line, prints the pay URL, reads it back.                   |
 | [manage_subscription.php](examples/manage_subscription.php) | Reads one subscription, tells recurring from one-time, cancels, resumes, renews it, and previews a plan change. |
-| [manage_webhooks.php](examples/manage_webhooks.php)         | Reads the signing secret, registers an endpoint, sends a test delivery, pauses it, deletes it.                   |
+| [manage_webhooks.php](examples/manage_webhooks.php)         | Reads the signing secret, registers an endpoint for any event (optional 2nd argument), sends a test delivery, pauses it, deletes it. |
 | [manage_bank_account.php](examples/manage_bank_account.php) | Adds a bank account and emails its code, or verifies it with the code you pass.                                 |
 | [request_payout.php](examples/request_payout.php)           | Requests a payout, reports why when it is refused, and lists past payouts.                                       |
 | [manage_byop.php](examples/manage_byop.php)                 | Lists payment methods with their BYOP state, and sets a processing fee on one.                                   |
@@ -637,6 +637,7 @@ SUQO_API_KEY=su_test_key_… php examples/list_products.php
 SUQO_API_KEY=su_test_key_… php examples/create_subscription.php pbp_3n9k2x
 SUQO_API_KEY=su_test_key_… php examples/checkout_session.php pbp_3n9k2x
 SUQO_API_KEY=su_test_key_… php examples/manage_webhooks.php https://example.com/hooks/suqo
+SUQO_API_KEY=su_test_key_… php examples/manage_webhooks.php https://example.com/hooks/suqo kyc.status_changed
 SUQO_API_KEY=su_test_key_… php examples/manage_sub_sellers.php register \
     tea@example.com ./pan.pdf "Himalayan Tea Pvt. Ltd." "Sita Sharma" "Ilam, Koshi" pan 123456789
 SUQO_API_KEY=su_test_key_… php examples/manage_sub_sellers.php act usr_8c1d2e3f4

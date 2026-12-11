@@ -22,6 +22,15 @@ enum WebhookEvent: string
     case ApiKeyExpiringSoon = 'api_key.expiring_soon';
     case ApiKeyExpired = 'api_key.expired';
 
+    /** A renewal reminder for one of your subscriptions is going out. */
+    case SubscriptionRenewalReminder = 'subscription.renewal_reminder';
+
+    /**
+     * The KYC of your account, or of a sub-seller you act for, was submitted,
+     * approved or rejected.
+     */
+    case KycStatusChanged = 'kyc.status_changed';
+
     /**
      * A recognised value as a case; an unrecognised one as the raw string; an
      * absent or non-string value as null.
