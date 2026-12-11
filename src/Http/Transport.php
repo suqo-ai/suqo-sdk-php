@@ -68,12 +68,22 @@ final class Transport
     }
 
     /**
+     * The sub-seller this transport acts as (the `Suqo-Account` header), or
+     * null for the key's own account.
+     */
+    public function account(): ?string
+    {
+        return $this->config->account;
+    }
+
+    /**
      * A `multipart/form-data` request against a path from the §6.1 endpoint
      * table, for the routes that take file uploads. Same headers, timeout,
      * cancellation, error mapping and retry policy as {@see self::request()};
      * only the body and its Content-Type differ.
      *
-     * @param array<string, string|\Suqo\Params\Upload> $fields
+     * @param array<string, mixed> $fields Wire name => text value or UploadFile
+     *        (an `SplFileInfo`, or `['filename' => …, 'content' => …]`).
      *
      * @throws SuqoError
      */

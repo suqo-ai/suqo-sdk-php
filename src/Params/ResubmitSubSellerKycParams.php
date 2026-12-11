@@ -4,19 +4,23 @@ declare(strict_types=1);
 
 namespace Suqo\Params;
 
+use SplFileInfo;
+
 /**
  * Parameters for `subSellers->resubmitKyc()` (`PATCH /sub-sellers/{id}/kyc/`),
  * sent as `multipart/form-data`.
  *
- * Every field is optional and only what you set is sent, but the API refuses an
- * empty resubmission with 400: set at least one. Field rules match
- * {@see SubSellerRegistrationParams}.
+ * Every field is optional and only what you set is sent, but at least one is
+ * required: `resubmitKyc()` refuses an empty one before any request. Field
+ * rules and the `UploadFile` shape match {@see RegisterSubSellerParams}.
  */
-final class SubSellerKycParams
+final class ResubmitSubSellerKycParams
 {
     /**
-     * @param array<string, string|Upload> $extra Merged into the form under
-     *                                            wire names, verbatim (N1).
+     * @param SplFileInfo|array{filename: string, content: string}|null $registrationDocument
+     * @param SplFileInfo|array{filename: string, content: string}|null $businessLogo
+     * @param array<string, mixed>                                       $extra Merged into the
+     *        form under wire names, verbatim (N1).
      */
     public function __construct(
         public readonly ?string $legalBusinessName = null,
@@ -24,13 +28,13 @@ final class SubSellerKycParams
         public readonly ?string $businessAddress = null,
         public readonly ?string $taxDocumentType = null,
         public readonly ?string $number = null,
-        public readonly ?Upload $registrationDocument = null,
-        public readonly ?Upload $businessLogo = null,
+        public readonly SplFileInfo|array|null $registrationDocument = null,
+        public readonly SplFileInfo|array|null $businessLogo = null,
         public readonly array $extra = [],
     ) {
     }
 
-    /** @return array<string, string|Upload> */
+    /** @return array<string, mixed> */
     public function toWire(): array
     {
         $wire = array_filter(
@@ -43,7 +47,7 @@ final class SubSellerKycParams
                 'registration_document' => $this->registrationDocument,
                 'business_logo' => $this->businessLogo,
             ],
-            static fn (string|Upload|null $value): bool => $value !== null,
+            static fn (mixed $value): bool => $value !== null,
         );
 
         return $wire + $this->extra;

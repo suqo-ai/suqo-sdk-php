@@ -38,6 +38,12 @@ final class SuqoClient
 {
     public readonly Config $config;
 
+    /**
+     * The sub-seller this client acts as (sent as `Suqo-Account`), or null for
+     * the key's own account.
+     */
+    public readonly ?string $account;
+
     public readonly Products $products;
 
     public readonly Subscriptions $subscriptions;
@@ -62,7 +68,8 @@ final class SuqoClient
 
     /**
      * The businesses this account acts for. Managed by the key's own account
-     * only: refused on a client built with {@see self::withAccount()}.
+     * only: its calls throw SuqoConfigError on a client built with
+     * {@see self::withAccount()}.
      */
     public readonly SubSellers $subSellers;
 
@@ -110,6 +117,8 @@ final class SuqoClient
             $account,
         );
 
+        $this->account = $this->config->account;
+
         $logger = new Logger($this->config->logLevel);
 
         $this->transport = new Transport(
@@ -134,8 +143,7 @@ final class SuqoClient
     /**
      * A new client with the same key and options that acts as one of your
      * sub-sellers: every request carries its `usr_…` id as the `Suqo-Account`
-     * header. Null acts as the key's own account again. This client is left
-     * unchanged.
+     * header. This client is left unchanged.
      *
      * ```php
      * $shop = $suqo->withAccount('usr_a1b2c3d4e');
@@ -145,7 +153,7 @@ final class SuqoClient
      * @throws Exception\SuqoConfigError On a blank id, or one with control
      *         characters.
      */
-    public function withAccount(?string $account): self
+    public function withAccount(string $subSellerId): self
     {
         return new self(
             apiKey: $this->config->apiKey,
@@ -154,7 +162,7 @@ final class SuqoClient
             maxRetries: $this->config->maxRetries,
             logLevel: $this->config->logLevel,
             httpClient: $this->config->httpClient,
-            account: $account,
+            account: $subSellerId,
         );
     }
 

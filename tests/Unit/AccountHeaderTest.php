@@ -54,13 +54,11 @@ final class AccountHeaderTest extends TestCase
         self::assertArrayNotHasKey('Suqo-Account', $http->lastRequest()->headers);
     }
 
-    public function testWithAccountNullActsAsTheKeysOwnAccount(): void
+    public function testTheAccountPropertyReadsTheBoundId(): void
     {
-        $http = (new MockHttpClient())->pushJson(200, self::emptyPage());
+        $suqo = new SuqoClient(apiKey: self::KEY, httpClient: new MockHttpClient());
 
-        (new SuqoClient(apiKey: self::KEY, httpClient: $http, account: 'usr_8c1d2e3f4'))->withAccount(null)->customers->list();
-
-        self::assertArrayNotHasKey('Suqo-Account', $http->lastRequest()->headers);
+        self::assertSame([null, 'usr_8c1d2e3f4'], [$suqo->account, $suqo->withAccount('usr_8c1d2e3f4')->account]);
     }
 
     public function testNextPageLinksCarryTheHeaderToo(): void

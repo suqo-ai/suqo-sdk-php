@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Suqo\Tests\Unit;
 
-use Suqo\Model\SubSeller;
-use Suqo\Model\SubSellerConsent;
-use Suqo\Params\SubSellerKycParams;
-use Suqo\Params\SubSellerRegistrationParams;
-use Suqo\Params\Upload;
+use Suqo\Exception\SuqoConfigError;
+use Suqo\Model\SubSellerRegistration;
+use Suqo\Params\RegisterSubSellerParams;
+use Suqo\Params\ResubmitSubSellerKycParams;
+use Suqo\Params\VerifySubSellerConsentParams;
 use Suqo\Resource\SubSellers;
 use Suqo\SuqoClient;
 use Suqo\Tests\Support\MockHttpClient;
@@ -133,7 +133,7 @@ final class SubSellersTest extends TransportTestCase
 
         $result = (new SubSellers($this->transport($client)))->register(self::registration());
 
-        self::assertInstanceOf(SubSeller::class, $result);
+        self::assertSame([SubSellerRegistration::CREATED, 'usr_8c1d2e3f4'], [$result->result, $result->subSeller?->id]);
     }
 
     public function testRegisterReturnsAConsentWhenTheEmailIsTaken(): void
@@ -142,7 +142,7 @@ final class SubSellersTest extends TransportTestCase
 
         $result = (new SubSellers($this->transport($client)))->register(self::registration());
 
-        self::assertInstanceOf(SubSellerConsent::class, $result);
+        self::assertSame([SubSellerRegistration::CONSENT_REQUESTED, 'con_7f3a9b2c1'], [$result->result, $result->consentId]);
     }
 
     public function testRequestConsentSendsOnlyTheEmail(): void
@@ -160,14 +160,14 @@ final class SubSellersTest extends TransportTestCase
 
         $consent = (new SubSellers($this->transport($client)))->requestConsent('tea@example.com');
 
-        self::assertSame('csn_7f3a9b2c1', $consent->consentId);
+        self::assertSame('con_7f3a9b2c1', $consent->consentId);
     }
 
     public function testVerifyConsentPostsTheCodeAsJson(): void
     {
         $client = (new MockHttpClient())->pushJson(200, self::record());
 
-        (new SubSellers($this->transport($client)))->verifyConsent('csn_7f3a9b2c1', '482913');
+        (new SubSellers($this->transport($client)))->verifyConsent('con_7f3a9b2c1', new VerifySubSellerConsentParams(code: '482913'));
 
         self::assertSame('{"code":"482913"}', $client->lastRequest()->body);
     }
@@ -176,16 +176,16 @@ final class SubSellersTest extends TransportTestCase
     {
         $client = (new MockHttpClient())->pushJson(200, self::record());
 
-        (new SubSellers($this->transport($client)))->verifyConsent('csn_7f3a9b2c1', '482913');
+        (new SubSellers($this->transport($client)))->verifyConsent('con_7f3a9b2c1', new VerifySubSellerConsentParams(code: '482913'));
 
-        self::assertStringEndsWith('/api/v1/sub-sellers/consent/csn_7f3a9b2c1/verify/', $client->lastRequest()->url);
+        self::assertStringEndsWith('/api/v1/sub-sellers/consent/con_7f3a9b2c1/verify/', $client->lastRequest()->url);
     }
 
     public function testVerifyConsentReturnsTheSubSeller(): void
     {
         $client = (new MockHttpClient())->pushJson(200, self::record());
 
-        $sub = (new SubSellers($this->transport($client)))->verifyConsent('csn_7f3a9b2c1', '482913');
+        $sub = (new SubSellers($this->transport($client)))->verifyConsent('con_7f3a9b2c1', new VerifySubSellerConsentParams(code: '482913'));
 
         self::assertSame('usr_8c1d2e3f4', $sub->id);
     }
@@ -194,7 +194,7 @@ final class SubSellersTest extends TransportTestCase
     {
         $client = (new MockHttpClient())->pushJson(200, self::record());
 
-        (new SubSellers($this->transport($client)))->resubmitKyc('usr_8c1d2e3f4', new SubSellerKycParams(number: '123456789'));
+        (new SubSellers($this->transport($client)))->resubmitKyc('usr_8c1d2e3f4', new ResubmitSubSellerKycParams(number: '123456789'));
 
         self::assertSame(
             ['PATCH', true],
@@ -206,7 +206,7 @@ final class SubSellersTest extends TransportTestCase
     {
         $client = (new MockHttpClient())->pushJson(200, self::record());
 
-        (new SubSellers($this->transport($client)))->resubmitKyc('usr_8c1d2e3f4', new SubSellerKycParams(number: '123456789'));
+        (new SubSellers($this->transport($client)))->resubmitKyc('usr_8c1d2e3f4', new ResubmitSubSellerKycParams(number: '123456789'));
 
         self::assertSame(1, substr_count((string) $client->lastRequest()->body, 'Content-Disposition'));
     }
@@ -214,11 +214,95 @@ final class SubSellersTest extends TransportTestCase
     public function testAQuoteInAFilenameCannotEndTheHeader(): void
     {
         $client = (new MockHttpClient())->pushJson(200, self::record());
-        $params = new SubSellerKycParams(registrationDocument: Upload::fromString('x', "a\"b\r\n.pdf"));
+        $params = new ResubmitSubSellerKycParams(registrationDocument: ['filename' => "a\"b\r\n.pdf", 'content' => 'x']);
 
         (new SubSellers($this->transport($client)))->resubmitKyc('usr_8c1d2e3f4', $params);
 
         self::assertStringContainsString('filename="a%22b.pdf"', (string) $client->lastRequest()->body);
+    }
+
+    public function testRegisterLeavesTheTaxDocumentOutWhenUnset(): void
+    {
+        $client = (new MockHttpClient())->pushJson(201, self::record());
+        $params = new RegisterSubSellerParams(
+            email: 'tea@example.com',
+            legalBusinessName: 'Himalayan Tea Pvt. Ltd.',
+            contactPersonName: 'Sita Sharma',
+            businessAddress: 'Ilam, Koshi',
+            registrationDocument: ['filename' => 'pan.pdf', 'content' => '%PDF-1.4 test'],
+        );
+
+        (new SubSellers($this->transport($client)))->register($params);
+
+        self::assertStringNotContainsString('name="tax_document_type"', (string) $client->lastRequest()->body);
+    }
+
+    public function testRegisterReadsAnSplFileInfo(): void
+    {
+        $path = tempnam(sys_get_temp_dir(), 'suqo') . '.png';
+        file_put_contents($path, 'png-bytes');
+        $client = (new MockHttpClient())->pushJson(201, self::record());
+        $params = new RegisterSubSellerParams(
+            email: 'tea@example.com',
+            legalBusinessName: 'Himalayan Tea Pvt. Ltd.',
+            contactPersonName: 'Sita Sharma',
+            businessAddress: 'Ilam, Koshi',
+            registrationDocument: new \SplFileInfo($path),
+        );
+
+        try {
+            (new SubSellers($this->transport($client)))->register($params);
+        } finally {
+            unlink($path);
+        }
+
+        self::assertStringContainsString(
+            'filename="' . basename($path) . "\"\r\nContent-Type: image/png\r\n\r\npng-bytes",
+            (string) $client->lastRequest()->body,
+        );
+    }
+
+    public function testAnUnreadableFileIsRefusedBeforeAnyRequest(): void
+    {
+        $client = new MockHttpClient();
+        $params = new ResubmitSubSellerKycParams(registrationDocument: new \SplFileInfo('/nonexistent/suqo/pan.pdf'));
+
+        try {
+            (new SubSellers($this->transport($client)))->resubmitKyc('usr_8c1d2e3f4', $params);
+            self::fail('Expected SuqoConfigError.');
+        } catch (SuqoConfigError) {
+            self::assertSame(0, $client->attempts());
+        }
+    }
+
+    public function testAFileArrayWithoutAFilenameIsRefused(): void
+    {
+        $this->expectException(SuqoConfigError::class);
+
+        (new SubSellers($this->transport(new MockHttpClient())))->resubmitKyc(
+            'usr_8c1d2e3f4',
+            new ResubmitSubSellerKycParams(registrationDocument: ['content' => 'x']),
+        );
+    }
+
+    public function testAnEmptyResubmissionIsRefusedBeforeAnyRequest(): void
+    {
+        $this->expectException(SuqoConfigError::class);
+
+        (new SubSellers($this->transport(new MockHttpClient())))->resubmitKyc('usr_8c1d2e3f4', new ResubmitSubSellerKycParams());
+    }
+
+    public function testEveryCallIsRefusedWhileActingAsASubSeller(): void
+    {
+        $http = new MockHttpClient();
+        $shop = (new SuqoClient(apiKey: self::KEY, httpClient: $http))->withAccount('usr_8c1d2e3f4');
+
+        try {
+            $shop->subSellers->list();
+            self::fail('Expected SuqoConfigError.');
+        } catch (SuqoConfigError) {
+            self::assertSame(0, $http->attempts());
+        }
     }
 
     public function testTheSubSellersResourceIsWiredOntoTheClient(): void
@@ -226,16 +310,16 @@ final class SubSellersTest extends TransportTestCase
         self::assertInstanceOf(SubSellers::class, (new SuqoClient(apiKey: self::KEY, httpClient: new MockHttpClient()))->subSellers);
     }
 
-    private static function registration(): SubSellerRegistrationParams
+    private static function registration(): RegisterSubSellerParams
     {
-        return new SubSellerRegistrationParams(
+        return new RegisterSubSellerParams(
             email: 'tea@example.com',
             legalBusinessName: 'Himalayan Tea Pvt. Ltd.',
             contactPersonName: 'Sita Sharma',
             businessAddress: 'Ilam, Koshi',
+            registrationDocument: ['filename' => 'pan.pdf', 'content' => '%PDF-1.4 test'],
             taxDocumentType: 'pan',
             number: '123456789',
-            registrationDocument: Upload::fromString('%PDF-1.4 test', 'pan.pdf'),
         );
     }
 
@@ -243,7 +327,7 @@ final class SubSellersTest extends TransportTestCase
     private static function consent(): array
     {
         return [
-            'consent_id' => 'csn_7f3a9b2c1',
+            'consent_id' => 'con_7f3a9b2c1',
             'detail' => 'If this email belongs to a SUQO business, a verification code was sent to its registered email.',
         ];
     }

@@ -7,10 +7,10 @@ namespace Suqo\Params;
 /**
  * Parameters for `notificationSettings->update()`
  * (`PATCH /configurations/notifications/`). Only what you set is sent, so
- * `new NotificationSettingsParams(buyerSmsNotificationsEnabled: false)` leaves
+ * `new UpdateNotificationSettingsParams(buyerSmsNotificationsEnabled: false)` leaves
  * email notifications as they are.
  */
-final class NotificationSettingsParams
+final class UpdateNotificationSettingsParams
 {
     /**
      * @param array<string, mixed> $extra Merged into the request body under wire

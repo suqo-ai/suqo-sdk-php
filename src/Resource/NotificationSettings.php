@@ -7,7 +7,7 @@ namespace Suqo\Resource;
 use Suqo\Cancellation;
 use Suqo\Endpoints;
 use Suqo\Model\NotificationSettings as NotificationSettingsModel;
-use Suqo\Params\NotificationSettingsParams;
+use Suqo\Params\UpdateNotificationSettingsParams;
 
 /**
  * The buyer-notification settings for the sub-seller you act for.
@@ -23,7 +23,7 @@ final class NotificationSettings extends AbstractResource
      *
      * @throws \Suqo\Exception\SuqoError
      */
-    public function read(?Cancellation $cancellation = null): NotificationSettingsModel
+    public function retrieve(?Cancellation $cancellation = null): NotificationSettingsModel
     {
         $response = $this->transport->request(
             'GET',
@@ -42,7 +42,7 @@ final class NotificationSettings extends AbstractResource
      * @throws \Suqo\Exception\SuqoError
      */
     public function update(
-        NotificationSettingsParams $params,
+        UpdateNotificationSettingsParams $params,
         ?Cancellation $cancellation = null,
     ): NotificationSettingsModel {
         $response = $this->transport->request(
