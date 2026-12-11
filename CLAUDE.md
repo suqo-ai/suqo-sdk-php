@@ -41,6 +41,9 @@ until all of these are true:
      each page and post each form: no PHP warnings, and the expected requests
      go out.
 6. **Gates**: `composer test`, `composer invariants` and `composer lint` all
-   pass.
+   pass locally. After pushing, the PR's CI must also be green on its head commit:
+   - CI runs PHPStan on PHP 8.1–8.5, and PHPStan may not install locally.
+   - Read the check runs and, for any failure, the job log. Fix the cause; never
+     skip or disable a check.
 
 Never mark a route "covered" in a PR description if any step above is missing.
