@@ -281,6 +281,8 @@ final class SubSellersTest extends TransportTestCase
 
         (new SubSellers($this->transport(new MockHttpClient())))->resubmitKyc(
             'usr_8c1d2e3f4',
+            // Deliberately malformed: this test checks the runtime refusal.
+            // @phpstan-ignore argument.type
             new ResubmitSubSellerKycParams(registrationDocument: ['content' => 'x']),
         );
     }
