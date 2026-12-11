@@ -8,6 +8,10 @@ project follows [Semantic Versioning](https://semver.org/) as described in
 
 ## [Unreleased]
 
+_Nothing yet._
+
+## [1.3.0] - 2026-12-11
+
 Additive — a **MINOR** change under [VERSIONING.md](VERSIONING.md). Syncs the
 `/api/v1` changes in API v1.6.3, sub-sellers included. No existing class, method,
 property type or exception parent moves. Every new constructor argument is
