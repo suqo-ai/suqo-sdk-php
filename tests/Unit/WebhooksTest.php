@@ -203,6 +203,28 @@ final class WebhooksTest extends TransportTestCase
         self::assertNull($result->deliveryId);
     }
 
+    public function testTheKycStatusChangedEventIsRecognised(): void
+    {
+        self::assertSame(WebhookEvent::KycStatusChanged, WebhookEvent::parse('kyc.status_changed'));
+    }
+
+    public function testTheRenewalReminderEventIsRecognised(): void
+    {
+        self::assertSame(WebhookEvent::SubscriptionRenewalReminder, WebhookEvent::parse('subscription.renewal_reminder'));
+    }
+
+    public function testCreateSendsTheKycStatusChangedEvent(): void
+    {
+        $client = (new MockHttpClient())->pushJson(201, self::record(event: 'kyc.status_changed'));
+
+        (new Webhooks($this->transport($client)))->create(new WebhookParams(
+            event: WebhookEvent::KycStatusChanged,
+            endpointUrl: 'https://partner.example.com/hooks/suqo',
+        ));
+
+        self::assertStringContainsString('"event":"kyc.status_changed"', (string) $client->lastRequest()->body);
+    }
+
     public function testTheWebhooksResourceIsWiredOntoTheClient(): void
     {
         $suqo = new \Suqo\SuqoClient(apiKey: self::KEY, httpClient: new MockHttpClient());
