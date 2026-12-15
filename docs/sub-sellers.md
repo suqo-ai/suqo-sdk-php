@@ -205,8 +205,9 @@ public function resubmitKyc(
 `PATCH /api/v1/sub-sellers/{id}/kyc/`, as `multipart/form-data`. Sends the KYC
 again for a sub-seller you act for. It only works while the KYC is
 `KYC_RE_VERIFICATION` or `KYC_INCOMPLETE`, and then moves it to
-`KYC_VERIFICATION_PENDING` for every parent. Any active parent of the business
-can call it.
+`KYC_VERIFICATION_PENDING`. Any active parent of the business can call it, and
+from then on only that parent gets the KYC notices and `kyc.status_changed`
+webhooks; the business's other parents get none.
 
 Only the fields you set are sent. Set at least one: an empty
 `ResubmitSubSellerKycParams` throws `SuqoConfigError` before any request.
