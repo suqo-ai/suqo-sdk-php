@@ -44,7 +44,7 @@ public function create(BankAccountParams $params, ?Cancellation $cancellation = 
 
 | Parameter | Type | Notes |
 | --- | --- | --- |
-| `params` | `BankAccountParams` | `bankName`, `accountName`, `accountNumber` (7–21 characters), `branch` — all required. |
+| `params` | `BankAccountParams` | `bankName`, `accountName`, `accountNumber` (7–21 letters and digits, no spaces or symbols), `branch` — all required. |
 
 **Returns** the new, unverified `BankAccount` (201).
 
@@ -87,7 +87,7 @@ its details in the same call.
 
 | Parameter | Type | Notes |
 | --- | --- | --- |
-| `params` | `BankAccountUpdateParams` | `code` (`int`) required; `bankName`, `accountName`, `accountNumber`, `branch` optional — only what you set is sent. |
+| `params` | `BankAccountUpdateParams` | `code` (`int`) required; `bankName`, `accountName`, `accountNumber` (7–21 letters and digits), `branch` optional — only what you set is sent. |
 
 Every edit needs a fresh code and leaves the account verified. The seller is
 emailed a confirmation.

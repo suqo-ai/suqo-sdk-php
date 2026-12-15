@@ -57,7 +57,7 @@ declare(strict_types=1);
         <div class="row">
             <div><label for="bank_name">bank_name</label><input id="bank_name" name="bank_name" required placeholder="Nabil Bank"></div>
             <div><label for="account_name">account_name</label><input id="account_name" name="account_name" required></div>
-            <div><label for="account_number">account_number <span class="muted">— digits only</span></label><input id="account_number" name="account_number" required inputmode="numeric"></div>
+            <div><label for="account_number">account_number <span class="muted">— 7–21 letters and digits</span></label><input id="account_number" name="account_number" required></div>
             <div><label for="branch">branch</label><input id="branch" name="branch" required></div>
         </div>
         <div class="actions"><button type="submit">Add</button></div>
@@ -76,7 +76,7 @@ declare(strict_types=1);
         <div class="row">
             <div><label for="u_bank_name">bank_name</label><input id="u_bank_name" name="bank_name"></div>
             <div><label for="u_account_name">account_name</label><input id="u_account_name" name="account_name"></div>
-            <div><label for="u_account_number">account_number</label><input id="u_account_number" name="account_number" inputmode="numeric"></div>
+            <div><label for="u_account_number">account_number</label><input id="u_account_number" name="account_number"></div>
             <div><label for="u_branch">branch</label><input id="u_branch" name="branch"></div>
         </div>
         <div class="actions"><button type="submit">Verify</button></div>
