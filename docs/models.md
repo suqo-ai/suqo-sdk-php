@@ -498,6 +498,8 @@ PlanChangeParams::inline(
 
 `bankName`, `accountName`, `accountNumber`, `branch` — all required `string`s,
 sent as `bank_name`, `account_name`, `account_number`, `branch`.
+`accountNumber` is 7–21 letters and digits (some banks issue numbers with
+letters); keep it a string so leading zeros survive.
 
 ### `BankAccountUpdateParams`
 

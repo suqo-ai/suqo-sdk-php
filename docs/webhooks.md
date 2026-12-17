@@ -203,7 +203,11 @@ Two of them carry bodies worth knowing:
   `account_id` (the business: a sub-seller's `usr_…` id, or your own),
   `previous_status`, `current_status`, `rejection_reason` (plain text, set only
   while `current_status` is `KYC_RE_VERIFICATION`) and `changed_at`. Register it
-  instead of polling `subSellers->list()`.
+  instead of polling `subSellers->list()`. For a sub-seller, only the parent
+  that last submitted its KYC (at registration or through `resubmitKyc()`) gets
+  the event, on its own webhook and on any webhook it registered while acting
+  as that sub-seller, so a parent with both gets it twice; key on `account_id`
+  and `changed_at`. The business's other parents get nothing.
 - **`subscription.renewal_reminder`** fires when a renewal reminder for one of
   your subscriptions goes out, so you can run your own reminder flow. Its body
   has `subscription_id`, `reminder_type` (`before_early`, `before_two_days`,

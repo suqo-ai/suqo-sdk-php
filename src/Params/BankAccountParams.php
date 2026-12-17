@@ -14,7 +14,8 @@ namespace Suqo\Params;
 final class BankAccountParams
 {
     /**
-     * @param string               $accountNumber 7 to 21 characters.
+     * @param string               $accountNumber 7 to 21 letters and digits; no
+     *                                            spaces or symbols.
      * @param array<string, mixed> $extra         Merged into the request body under wire
      *                                            names, verbatim (N1).
      */

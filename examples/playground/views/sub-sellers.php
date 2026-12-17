@@ -130,5 +130,5 @@ $kycFields = static function (bool $required): string {
         <?= $kycFields(false) ?>
         <div class="actions"><button type="submit">Resubmit</button></div>
     </form>
-    <p class="muted" style="margin-bottom:0">Only what you fill in is sent, and at least one field is required. It works while the KYC is <code>KYC_RE_VERIFICATION</code> or <code>KYC_INCOMPLETE</code>, then moves it to <code>KYC_VERIFICATION_PENDING</code> for every parent.</p>
+    <p class="muted" style="margin-bottom:0">Only what you fill in is sent, and at least one field is required. It works while the KYC is <code>KYC_RE_VERIFICATION</code> or <code>KYC_INCOMPLETE</code>, then moves it to <code>KYC_VERIFICATION_PENDING</code>. From then on only you get its KYC notices; its other parents get none.</p>
 </div>
