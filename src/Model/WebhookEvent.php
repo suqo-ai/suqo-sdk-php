@@ -31,6 +31,21 @@ enum WebhookEvent: string
      */
     case KycStatusChanged = 'kyc.status_changed';
 
+    /** A subscription switched plan, immediately or at a scheduled change. */
+    case SubscriptionPlanChanged = 'subscription.plan_changed';
+
+    /** A plan change booked for the next billing date was dropped before it applied. */
+    case SubscriptionScheduledChangeCancelled = 'subscription.scheduled_change_cancelled';
+
+    /** A fee invoice was issued. */
+    case InvoiceIssued = 'invoice.issued';
+
+    /** A fee invoice was paid. */
+    case InvoicePaid = 'invoice.paid';
+
+    /** A reminder for an unpaid fee invoice is going out. */
+    case InvoiceReminder = 'invoice.reminder';
+
     /**
      * A recognised value as a case; an unrecognised one as the raw string; an
      * absent or non-string value as null.
