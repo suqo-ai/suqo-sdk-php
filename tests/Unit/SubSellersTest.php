@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Suqo\Tests\Unit;
 
 use Suqo\Exception\SuqoConfigError;
+use Suqo\Exception\ValidationError;
 use Suqo\Model\SubSellerRegistration;
 use Suqo\Params\RegisterSubSellerParams;
 use Suqo\Params\ResubmitSubSellerKycParams;
+use Suqo\Params\SubSellerCutParams;
 use Suqo\Params\VerifySubSellerConsentParams;
 use Suqo\Resource\SubSellers;
 use Suqo\SuqoClient;
@@ -301,6 +303,85 @@ final class SubSellersTest extends TransportTestCase
 
         try {
             $shop->subSellers->list();
+            self::fail('Expected SuqoConfigError.');
+        } catch (SuqoConfigError) {
+            self::assertSame(0, $http->attempts());
+        }
+    }
+
+    public function testRetrieveCutHitsItsRoute(): void
+    {
+        $client = (new MockHttpClient())->pushJson(200, ['cut_type' => 'percent', 'cut_value' => '2.50']);
+
+        (new SubSellers($this->transport($client)))->retrieveCut('usr_8c1d2e3f4');
+
+        self::assertSame(['GET', true], [$client->lastRequest()->method, str_ends_with($client->lastRequest()->url, '/api/v1/sub-sellers/usr_8c1d2e3f4/cut/')]);
+    }
+
+    public function testRetrieveCutDecodesBothFields(): void
+    {
+        $client = (new MockHttpClient())->pushJson(200, ['cut_type' => 'percent', 'cut_value' => '2.50']);
+
+        $cut = (new SubSellers($this->transport($client)))->retrieveCut('usr_8c1d2e3f4');
+
+        self::assertSame(['percent', '2.50'], [$cut->cutType, $cut->cutValue]);
+    }
+
+    public function testNoCutReadsAsTwoNulls(): void
+    {
+        $client = (new MockHttpClient())->pushJson(200, ['cut_type' => null, 'cut_value' => null]);
+
+        $cut = (new SubSellers($this->transport($client)))->retrieveCut('usr_8c1d2e3f4');
+
+        self::assertSame([null, null], [$cut->cutType, $cut->cutValue]);
+    }
+
+    public function testUpdateCutIsAPutToItsRoute(): void
+    {
+        $client = (new MockHttpClient())->pushJson(200, ['cut_type' => 'fixed', 'cut_value' => '10.00']);
+
+        (new SubSellers($this->transport($client)))->updateCut('usr_8c1d2e3f4', new SubSellerCutParams('fixed', '10.00'));
+
+        self::assertSame(['PUT', true], [$client->lastRequest()->method, str_ends_with($client->lastRequest()->url, '/api/v1/sub-sellers/usr_8c1d2e3f4/cut/')]);
+    }
+
+    public function testUpdateCutSendsBothFields(): void
+    {
+        $client = (new MockHttpClient())->pushJson(200, ['cut_type' => 'fixed', 'cut_value' => '10.00']);
+
+        (new SubSellers($this->transport($client)))->updateCut('usr_8c1d2e3f4', new SubSellerCutParams('fixed', '10.00'));
+
+        self::assertSame('{"cut_type":"fixed","cut_value":"10.00"}', $client->lastRequest()->body);
+    }
+
+    public function testClearingTheCutSendsTwoNulls(): void
+    {
+        $client = (new MockHttpClient())->pushJson(200, ['cut_type' => null, 'cut_value' => null]);
+
+        (new SubSellers($this->transport($client)))->updateCut('usr_8c1d2e3f4', SubSellerCutParams::clear());
+
+        self::assertSame('{"cut_type":null,"cut_value":null}', $client->lastRequest()->body);
+    }
+
+    public function testACutRefusedUnderNonFieldErrorsIsAValidationError(): void
+    {
+        $client = (new MockHttpClient())->pushJson(400, ['non_field_errors' => ['A percent cut_value must be at most 100.']]);
+
+        try {
+            (new SubSellers($this->transport($client)))->updateCut('usr_8c1d2e3f4', new SubSellerCutParams('percent', '150'));
+            self::fail('Expected a ValidationError.');
+        } catch (ValidationError $error) {
+            self::assertSame(['A percent cut_value must be at most 100.'], $error->fieldErrors['non_field_errors'] ?? null);
+        }
+    }
+
+    public function testCutCallsAreRefusedWhileActingAsASubSeller(): void
+    {
+        $http = new MockHttpClient();
+        $shop = (new SuqoClient(apiKey: self::KEY, httpClient: $http))->withAccount('usr_8c1d2e3f4');
+
+        try {
+            $shop->subSellers->updateCut('usr_8c1d2e3f4', SubSellerCutParams::clear());
             self::fail('Expected SuqoConfigError.');
         } catch (SuqoConfigError) {
             self::assertSame(0, $http->attempts());

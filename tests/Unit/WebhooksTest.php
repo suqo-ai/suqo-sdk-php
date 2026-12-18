@@ -52,6 +52,17 @@ final class WebhooksTest extends TransportTestCase
     }
 
     /** §9.3 — an event this SDK does not name surfaces as the raw string. */
+    public function testThePlanChangeAndInvoiceEventsAreRecognised(): void
+    {
+        self::assertSame(
+            [WebhookEvent::SubscriptionPlanChanged, WebhookEvent::SubscriptionScheduledChangeCancelled, WebhookEvent::InvoiceIssued, WebhookEvent::InvoicePaid, WebhookEvent::InvoiceReminder],
+            array_map(
+                static fn (string $event): WebhookEvent|string|null => WebhookEvent::parse($event),
+                ['subscription.plan_changed', 'subscription.scheduled_change_cancelled', 'invoice.issued', 'invoice.paid', 'invoice.reminder'],
+            ),
+        );
+    }
+
     public function testAnUnknownEventDecodesToTheRawString(): void
     {
         $client = (new MockHttpClient())->pushJson(200, [self::record('whk_x', 'invoice.settled')]);

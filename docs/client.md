@@ -73,6 +73,8 @@ construction — the environment is not the caller's call site. An unrecognised
 | `$suqo->byop` | `Resource\Byop` | See [byop.md](byop.md). |
 | `$suqo->subSellers` | `Resource\SubSellers` | See [sub-sellers.md](sub-sellers.md). |
 | `$suqo->notificationSettings` | `Resource\NotificationSettings` | See [notification-settings.md](notification-settings.md). |
+| `$suqo->accountDetails` | `Resource\AccountDetails` | The account this client runs as, with its registration details. Not named `account`, which already reads the bound id. See [account.md](account.md). |
+| `$suqo->feeInvoices` | `Resource\FeeInvoices` | Your own account's fee invoices; refused on a `withAccount()` client. See [fee-invoices.md](fee-invoices.md). |
 
 All are `readonly`. The `Transport` behind them is private by design.
 

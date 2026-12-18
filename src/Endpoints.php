@@ -47,6 +47,11 @@ final class Endpoints
 
     public const NOTIFICATION_SETTINGS = '/api/v1/configurations/notifications';
 
+    /** The account the request runs as: the key's own, or the acting sub-seller's. */
+    public const ACCOUNT = '/api/v1/account';
+
+    public const FEE_INVOICES = '/api/v1/fee-invoices';
+
     /** @var string Template; interpolate via {@see self::customerRead()}. */
     private const CUSTOMER_READ = '/api/v1/customers/{id}';
 
@@ -64,6 +69,9 @@ final class Endpoints
 
     /** @var string Template; interpolate via {@see self::subscriptionChange()}. */
     private const SUBSCRIPTION_CHANGE = '/api/v1/subscriptions/{id}/change';
+
+    /** @var string Template; interpolate via {@see self::subscriptionScheduledChange()}. */
+    private const SUBSCRIPTION_SCHEDULED_CHANGE = '/api/v1/subscriptions/{id}/scheduled-change';
 
     /** @var string Template; interpolate via {@see self::checkoutSessionRead()}. */
     private const CHECKOUT_SESSION_READ = '/api/v1/checkout-sessions/{id}';
@@ -91,6 +99,9 @@ final class Endpoints
 
     /** @var string Template; interpolate via {@see self::subSellerKyc()}. */
     private const SUB_SELLER_KYC = '/api/v1/sub-sellers/{id}/kyc';
+
+    /** @var string Template; interpolate via {@see self::subSellerCut()}. */
+    private const SUB_SELLER_CUT = '/api/v1/sub-sellers/{id}/cut';
 
     /** @var string Template; interpolate via {@see self::subSellerConsentVerify()}. */
     private const SUB_SELLER_CONSENT_VERIFY = '/api/v1/sub-sellers/consent/{id}/verify';
@@ -123,6 +134,11 @@ final class Endpoints
     public static function subscriptionChange(string $id): string
     {
         return self::interpolate(self::SUBSCRIPTION_CHANGE, $id);
+    }
+
+    public static function subscriptionScheduledChange(string $id): string
+    {
+        return self::interpolate(self::SUBSCRIPTION_SCHEDULED_CHANGE, $id);
     }
 
     public static function checkoutSessionRead(string $id): string
@@ -168,6 +184,11 @@ final class Endpoints
     public static function subSellerKyc(string $id): string
     {
         return self::interpolate(self::SUB_SELLER_KYC, $id);
+    }
+
+    public static function subSellerCut(string $id): string
+    {
+        return self::interpolate(self::SUB_SELLER_CUT, $id);
     }
 
     public static function subSellerConsentVerify(string $consentId): string

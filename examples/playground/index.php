@@ -35,6 +35,7 @@ use Suqo\Params\CustomerUpdateParams;
 use Suqo\Params\PlanChangeParams;
 use Suqo\Params\RegisterSubSellerParams;
 use Suqo\Params\ResubmitSubSellerKycParams;
+use Suqo\Params\SubSellerCutParams;
 use Suqo\Params\UpdateNotificationSettingsParams;
 use Suqo\Params\VerifySubSellerConsentParams;
 use Suqo\Params\UpdateBillingCycleParams;
@@ -329,6 +330,17 @@ switch ($route) {
         if ($error !== null) {
             flash('error', describeError($error));
             redirect('/subscriptions');
+        }
+
+        // Account credit pays the whole renewal: the API answers 200 with no
+        // session, and there is nothing to pay.
+        if ($session?->isCoveredByCredit()) {
+            flash('info', sprintf(
+                '%s Credit left after it: %s.',
+                $session->detail ?? 'Covered by credit.',
+                $session->coveredByCredit?->creditLeft ?? '-',
+            ));
+            redirect('/subscriptions/view?id=' . urlencode($id));
         }
 
         flash('ok', sprintf(
@@ -654,6 +666,13 @@ switch ($route) {
             redirect('/subscriptions/view?id=' . urlencode($id));
         }
 
+        // Left unset, the API prorates immediately.
+        $mode = post('proration_mode');
+
+        if ($mode !== null) {
+            $params = $params->withProrationMode($mode);
+        }
+
         $apply = post('action') === 'apply';
 
         [$quote, $changeError] = attempt(
@@ -673,6 +692,28 @@ switch ($route) {
         ]);
 
         // no break — view() exits.
+
+    case 'POST /subscriptions/scheduled-change/cancel':
+        assertCsrf();
+
+        $id = post('subscription_id');
+
+        if ($id === null) {
+            flash('error', 'A subscription id is required.');
+            redirect('/subscriptions');
+        }
+
+        [, $error] = attempt(static function (SuqoClient $suqo) use ($id): bool {
+            $suqo->subscriptions->cancelScheduledChange($id);
+
+            return true;
+        });
+
+        flash(
+            $error !== null ? 'error' : 'ok',
+            $error !== null ? describeError($error) : 'Scheduled plan change withdrawn. The subscription renews on its current plan.',
+        );
+        redirect('/subscriptions/view?id=' . urlencode($id));
 
     case 'GET /payouts':
         $page = queryInt('page');
@@ -1012,6 +1053,67 @@ switch ($route) {
         }
 
         redirect('/sub-sellers');
+
+    case 'POST /sub-sellers/cut':
+        assertCsrf();
+
+        $id = post('sub_seller_id');
+
+        if ($id === null) {
+            flash('error', 'A sub-seller id (usr_…) is required.');
+            redirect('/sub-sellers');
+        }
+
+        $action = post('action') ?? 'read';
+
+        // A PUT: type and value always go together; clear sends both null.
+        $params = match ($action) {
+            'clear' => SubSellerCutParams::clear(),
+            'update' => new SubSellerCutParams(post('cut_type'), post('cut_value')),
+            default => null,
+        };
+
+        [$cut, $error] = attempt(
+            static fn (SuqoClient $suqo) => $params === null
+                ? $suqo->subSellers->retrieveCut($id)
+                : $suqo->subSellers->updateCut($id, $params),
+            asOwner: true,
+        );
+
+        if ($error !== null) {
+            flash('error', describeError($error));
+        } elseif ($cut !== null) {
+            flash($params === null ? 'info' : 'ok', sprintf(
+                'Cut on %s: %s.%s',
+                $id,
+                $cut->cutType === null ? 'none' : $cut->cutType . ' ' . ($cut->cutValue ?? '-'),
+                $params === null ? '' : ' Body sent: ' . json_encode($params->toWire()),
+            ));
+        }
+
+        redirect('/sub-sellers');
+
+    case 'GET /account':
+        // The account this session runs as: your own, or the one you act for.
+        [$account, $error] = attempt(static fn (SuqoClient $suqo) => $suqo->accountDetails->retrieve());
+
+        view('account', ['account' => $account, 'error' => $error]);
+
+        // no break — view() exits.
+
+    case 'GET /fee-invoices':
+        $page = queryInt('page');
+
+        // Your own account's invoices: the SDK refuses this on a withAccount()
+        // client, so it always runs as the key's owner.
+        [$pageObject, $error] = attempt(
+            static fn (SuqoClient $suqo) => $suqo->feeInvoices->list(page: $page),
+            asOwner: true,
+        );
+
+        view('fee-invoices', ['pageObject' => $pageObject, 'error' => $error, 'page' => $page ?? 1]);
+
+        // no break — view() exits.
 
     case 'GET /notifications':
         $settings = null;

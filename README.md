@@ -182,9 +182,27 @@ if ($result->checkoutUrl !== null) {
 }
 ```
 
-A plan that cannot change — same price, expired, unpaid, cancelled, or a change
-payment already pending — answers 422, surfaced as a `SuqoError` whose `status`
-is `422`.
+To charge nothing now and switch at the current expiry instead, book it with
+`->withProrationMode(ProrationMode::NextBillingDate)`. It then shows on the
+subscription as `scheduledChange`, and `cancelScheduledChange()` withdraws it:
+
+```php
+use Suqo\ProrationMode;
+
+$suqo->subscriptions->change($subscriptionId, $target->withProrationMode(ProrationMode::NextBillingDate));
+
+echo $suqo->subscriptions->read($subscriptionId)->scheduledChange?->effectiveDate, PHP_EOL;
+
+$suqo->subscriptions->cancelScheduledChange($subscriptionId);
+```
+
+A downgrade can leave renewal credit (`creditBalance` on the subscription);
+renewals spend it. When it pays a whole renewal, `renew()` opens no session and
+`isCoveredByCredit()` is true.
+
+A plan that cannot change — same price, expired, unpaid, cancelled, a change
+payment already pending or one already scheduled — answers 422, and so does an
+invalid field. Both surface as a `SuqoError` whose `status` is `422`.
 
 ### Subscription status
 
@@ -590,6 +608,15 @@ SUQO approves it. After a rejection, `resubmitKyc()` sends the
 fields again. `subSellers` calls themselves throw `SuqoConfigError` on a
 `withAccount()` client.
 
+Your cut on a sub-seller's BYOP payments is read with `retrieveCut()` and set
+with `updateCut()`:
+
+```php
+use Suqo\Params\SubSellerCutParams;
+
+$suqo->subSellers->updateCut('usr_8c1d2e3f4', new SubSellerCutParams('percent', '2.50'));
+```
+
 ## Notification settings
 
 _Full reference: [docs/notification-settings.md](docs/notification-settings.md).
@@ -612,9 +639,40 @@ $shop->notificationSettings->update(new UpdateNotificationSettingsParams(
 echo $shop->notificationSettings->retrieve()->buyerEmailNotificationsEnabled ? 'email on' : 'email off';
 ```
 
+## Account
+
+_Full reference: [docs/account.md](docs/account.md). Runnable:
+[examples/show_account.php](examples/show_account.php)._
+
+The account a client runs as, with the details it was registered with: your own,
+or the sub-seller a `withAccount()` client acts for. It is `accountDetails`
+because `$suqo->account` already reads the bound id.
+
+```php
+$account = $suqo->withAccount('usr_8c1d2e3f4')->accountDetails->retrieve();
+
+echo $account->legalBusinessName, ' ', $account->kyc?->status, PHP_EOL;
+echo $account->kyc?->rejectionReason ?? '', PHP_EOL;   // readable whatever the KYC status
+```
+
+## Fee invoices
+
+_Full reference: [docs/fee-invoices.md](docs/fee-invoices.md). Runnable:
+[examples/list_fee_invoices.php](examples/list_fee_invoices.php)._
+
+The fee invoices you issued to your sub-sellers, and SUQO's on your links. Your
+own account only: `feeInvoices` throws `SuqoConfigError` on a `withAccount()`
+client.
+
+```php
+foreach ($suqo->feeInvoices->autoPaging() as $invoice) {
+    echo $invoice->number, ' ', $invoice->issuer, ' → ', $invoice->payer, ' ', $invoice->status, PHP_EOL;
+}
+```
+
 ## Examples
 
-Twelve runnable scripts in [examples/](examples/). Each takes the key from
+Fourteen runnable scripts in [examples/](examples/). Each takes the key from
 `$SUQO_API_KEY`, so none of them needs editing:
 
 | Script                                                      | What it shows                                                                                                    |
@@ -624,13 +682,15 @@ Twelve runnable scripts in [examples/](examples/). Each takes the key from
 | [list_customers.php](examples/list_customers.php)           | Auto-pages the customer records, then reads one back by its public id.                                           |
 | [webhook_handler.php](examples/webhook_handler.php)         | A complete endpoint: verify the signature against the raw bytes, then acknowledge.                               |
 | [checkout_session.php](examples/checkout_session.php)       | Opens a checkout session from a `pbpId` plus an inline line, prints the pay URL, reads it back.                   |
-| [manage_subscription.php](examples/manage_subscription.php) | Reads one subscription, tells recurring from one-time, cancels, resumes, renews it, and previews a plan change. |
+| [manage_subscription.php](examples/manage_subscription.php) | One subcommand per route on one subscription: `read` (recurring or one-time, credit, scheduled change), `cancel`, `resume`, `renew`, `preview`, `change` (optionally `next` billing date) and `cancel-scheduled-change`. |
 | [manage_webhooks.php](examples/manage_webhooks.php)         | Reads the signing secret, registers an endpoint for any event (optional 2nd argument), sends a test delivery, pauses it, deletes it. |
 | [manage_bank_account.php](examples/manage_bank_account.php) | Adds a bank account and emails its code, or verifies it with the code you pass.                                 |
 | [request_payout.php](examples/request_payout.php)           | Requests a payout, reports why when it is refused, and lists past payouts.                                       |
 | [manage_byop.php](examples/manage_byop.php)                 | Lists payment methods with their BYOP state, and sets a processing fee on one.                                   |
-| [manage_sub_sellers.php](examples/manage_sub_sellers.php)   | One subcommand per sub-seller route: `list`, `register` (with its KYC document), `consent`, `verify`, `resubmit-kyc`, and `act` to act as one. |
+| [manage_sub_sellers.php](examples/manage_sub_sellers.php)   | One subcommand per sub-seller route: `list`, `register` (with its KYC document), `consent`, `verify`, `resubmit-kyc`, `act` to act as one, and `cut` / `set-cut` / `clear-cut` for your cut on its payments. |
 | [manage_notification_settings.php](examples/manage_notification_settings.php) | Reads, and turns on or off, a sub-seller's buyer email and SMS notices.                       |
+| [show_account.php](examples/show_account.php)               | Shows your own account, or a sub-seller's, with its registration details and KYC state.                          |
+| [list_fee_invoices.php](examples/list_fee_invoices.php)     | Lists your fee invoices, optionally only the open or paid ones.                                                  |
 
 ```bash
 SUQO_API_KEY=su_test_key_… php examples/list_products.php
@@ -642,6 +702,10 @@ SUQO_API_KEY=su_test_key_… php examples/manage_sub_sellers.php register \
     tea@example.com ./pan.pdf "Himalayan Tea Pvt. Ltd." "Sita Sharma" "Ilam, Koshi" pan 123456789
 SUQO_API_KEY=su_test_key_… php examples/manage_sub_sellers.php act usr_8c1d2e3f4
 SUQO_API_KEY=su_test_key_… php examples/manage_notification_settings.php usr_8c1d2e3f4 sms off
+SUQO_API_KEY=su_test_key_… php examples/manage_subscription.php change 3fa85f64-5717-4562-b3fc-2c963f66afa6 pbp_7a2e4c91b next
+SUQO_API_KEY=su_test_key_… php examples/manage_sub_sellers.php set-cut usr_8c1d2e3f4 percent 2.50
+SUQO_API_KEY=su_test_key_… php examples/show_account.php usr_8c1d2e3f4
+SUQO_API_KEY=su_test_key_… php examples/list_fee_invoices.php open
 ```
 
 ## Playground

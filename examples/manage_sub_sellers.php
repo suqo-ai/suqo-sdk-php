@@ -13,6 +13,10 @@ declare(strict_types=1);
  *   verify <consent_id> <code>             add it with the code it gave you
  *   resubmit-kyc <usr_id> <document>       send its KYC document again after a rejection
  *   act <usr_id>                           act as it: list its customers
+ *   cut <usr_id>                           your cut on its BYOP payments
+ *   set-cut <usr_id> <percent|fixed> <value>
+ *                                          set that cut; the type must match its SUQO fee type
+ *   clear-cut <usr_id>                     remove the cut
  *
  * <document> is a path to a PDF, PNG, JPG or WEBP.
  *
@@ -23,15 +27,20 @@ declare(strict_types=1);
  * SUQO_API_KEY=su_test_key_… php examples/manage_sub_sellers.php verify con_… 482913
  * SUQO_API_KEY=su_test_key_… php examples/manage_sub_sellers.php resubmit-kyc usr_8c1d2e3f4 ./pan-clear.pdf
  * SUQO_API_KEY=su_test_key_… php examples/manage_sub_sellers.php act usr_8c1d2e3f4
+ * SUQO_API_KEY=su_test_key_… php examples/manage_sub_sellers.php cut usr_8c1d2e3f4
+ * SUQO_API_KEY=su_test_key_… php examples/manage_sub_sellers.php set-cut usr_8c1d2e3f4 percent 2.50
+ * SUQO_API_KEY=su_test_key_… php examples/manage_sub_sellers.php clear-cut usr_8c1d2e3f4
  */
 
 require __DIR__ . '/../vendor/autoload.php';
 
 use Suqo\Exception\SuqoError;
 use Suqo\Model\SubSeller;
+use Suqo\Model\SubSellerCut;
 use Suqo\Model\SubSellerRegistration;
 use Suqo\Params\RegisterSubSellerParams;
 use Suqo\Params\ResubmitSubSellerKycParams;
+use Suqo\Params\SubSellerCutParams;
 use Suqo\Params\VerifySubSellerConsentParams;
 use Suqo\SuqoClient;
 
@@ -60,6 +69,11 @@ function show(SubSeller $sub): void
     if ($sub->kyc?->rejectionReason !== null) {
         echo '    rejected: ', $sub->kyc->rejectionReason, PHP_EOL;
     }
+}
+
+function showCut(SubSellerCut $cut): void
+{
+    echo $cut->cutType === null ? 'no cut' : "{$cut->cutType} {$cut->cutValue}", PHP_EOL;
 }
 
 $suqo = new SuqoClient();
@@ -138,8 +152,28 @@ try {
             }
             break;
 
+        case 'cut':
+            need($args, 1, 'cut <usr_id>');
+
+            showCut($suqo->subSellers->retrieveCut($args[0]));
+            break;
+
+        case 'set-cut':
+            need($args, 3, 'set-cut <usr_id> <percent|fixed> <value>');
+
+            // A PUT: type and value are always sent together. A percent cut is
+            // at most 100; a refusal is a ValidationError.
+            showCut($suqo->subSellers->updateCut($args[0], new SubSellerCutParams($args[1], $args[2])));
+            break;
+
+        case 'clear-cut':
+            need($args, 1, 'clear-cut <usr_id>');
+
+            showCut($suqo->subSellers->updateCut($args[0], SubSellerCutParams::clear()));
+            break;
+
         default:
-            fwrite(STDERR, "unknown command {$command}: list, register, consent, verify, resubmit-kyc, act\n");
+            fwrite(STDERR, "unknown command {$command}: list, register, consent, verify, resubmit-kyc, act, cut, set-cut, clear-cut\n");
             exit(2);
     }
 } catch (SuqoError $e) {

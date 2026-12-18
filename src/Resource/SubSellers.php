@@ -11,10 +11,12 @@ use Suqo\Exception\SuqoConfigError;
 use Suqo\Model\Page;
 use Suqo\Model\SubSeller;
 use Suqo\Model\SubSellerConsent;
+use Suqo\Model\SubSellerCut;
 use Suqo\Model\SubSellerRegistration;
 use Suqo\Pagination;
 use Suqo\Params\RegisterSubSellerParams;
 use Suqo\Params\ResubmitSubSellerKycParams;
+use Suqo\Params\SubSellerCutParams;
 use Suqo\Params\VerifySubSellerConsentParams;
 
 /**
@@ -189,6 +191,64 @@ final class SubSellers extends AbstractResource
      *
      * @throws SuqoConfigError
      */
+    /**
+     * GET sub-sellers/{id}/cut — your cut on one sub-seller's BYOP payments.
+     * Both fields are null when no cut is set.
+     *
+     * Needs a verified KYC on your account. A sub-seller you don't act for,
+     * or one that is deactivated, throws {@see \Suqo\Exception\NotFoundError}.
+     *
+     * @param string $subSellerId The sub-seller's `usr_…` id.
+     *
+     * @throws \Suqo\Exception\SuqoError
+     */
+    public function retrieveCut(string $subSellerId, ?Cancellation $cancellation = null): SubSellerCut
+    {
+        $this->assertOwnAccount('retrieveCut');
+
+        $response = $this->transport->request(
+            'GET',
+            Endpoints::subSellerCut($subSellerId),
+            null,
+            [],
+            $cancellation,
+        );
+
+        return SubSellerCut::fromWire($response->object());
+    }
+
+    /**
+     * PUT sub-sellers/{id}/cut — set, change or clear your cut on one
+     * sub-seller's BYOP payments.
+     *
+     * The cut type must match the SUQO fee type on that sub-seller, a percent
+     * cut is at most 100, and type and value are set together or both null
+     * ({@see SubSellerCutParams::clear()}). A refusal throws
+     * {@see \Suqo\Exception\ValidationError}, keyed on the field, or under
+     * `non_field_errors` for the pair rules.
+     *
+     * @param string $subSellerId The sub-seller's `usr_…` id.
+     *
+     * @throws \Suqo\Exception\SuqoError
+     */
+    public function updateCut(
+        string $subSellerId,
+        SubSellerCutParams $params,
+        ?Cancellation $cancellation = null,
+    ): SubSellerCut {
+        $this->assertOwnAccount('updateCut');
+
+        $response = $this->transport->request(
+            'PUT',
+            Endpoints::subSellerCut($subSellerId),
+            $params->toWire(),
+            [],
+            $cancellation,
+        );
+
+        return SubSellerCut::fromWire($response->object());
+    }
+
     private function assertOwnAccount(string $method): void
     {
         if ($this->transport->account() !== null) {

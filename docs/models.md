@@ -117,7 +117,9 @@ properties and `toArray()`.
 | `ProductPlan` | `planId`, `planName`, `description`, `billingPeriods` (`list<BillingPeriod>`) |
 | `BillingPeriod` | `pbpId`, `intervalType`, `intervalCount` (`?int`), `label`, `price`, `currency`, `isCurrent` / `isLimited` / `isArchived` (`?bool`), `offers` (`list<Offer>`) |
 | `Offer` | `id`, `discountAmount` (`?int`), `startsAt`, `validUntil`, `isActive` (`?bool`) |
-| `Subscription` | `subscriptionId`, `status` (`SubscriptionStatus\|string\|null`), `isActive` (`?bool`), `customer` (`?SubscriptionCustomer`, wire `client`), `product` (`?SubscriptionProduct`), `currentPeriodStart`, `currentPeriodEnd`, `nextBillingCycle`, `createdAt` |
+| `Subscription` | `subscriptionId`, `status` (`SubscriptionStatus\|string\|null`), `isActive` (`?bool`), `customer` (`?SubscriptionCustomer`, wire `client`), `product` (`?SubscriptionProduct`), `currentPeriodStart`, `currentPeriodEnd`, `nextBillingCycle`, `createdAt`, `scheduledChange` (`?ScheduledPlanChange`), `creditBalance` |
+| `ScheduledPlanChange` | `pbpId`, `custom` (`?ScheduledPlanChangeCustom`), `effectiveDate`, `locked` (`?bool`), `createdAt` |
+| `ScheduledPlanChangeCustom` | `name`, `amount`, `intervalType`, `intervalCount` (`?int`) |
 | `SubscriptionCustomer` | `phone`, `fullName`, `email`, `address`, `billing`, `shipping` |
 | `SubscriptionCustomerBilling` | `businessName`, `email`, `address`, `panVat` |
 | `SubscriptionCustomerShipping` | `phone`, `fullName`, `email`, `address` |
@@ -126,14 +128,22 @@ properties and `toArray()`.
 | `CreateSubscriptionResponse` | `subscriptionId`, `pbpId`, `status` (`SubscriptionStatus\|string\|null`), `checkoutUrl`, `nextBillingCycle`, `createdAt` |
 | `MessageResponse` | `message` (`string`, non-null, `''` when absent) |
 | `DetailResponse` | `detail` (`string`, non-null, `''` when absent), `deliveryId` (`?string`; set only by `webhooks->testDelivery()`) |
-| `CheckoutSession` | `publicId`, `expiresAt`, `checkoutUrl` |
+| `CheckoutSession` | `publicId`, `expiresAt`, `checkoutUrl`, `reason`, `proration` (`?CheckoutSessionProration`), `planSwitch` (`?PlanSwitch`); and, only on a renewal covered by credit, `code`, `detail`, `coveredByCredit` (`?CoveredByCredit`). `isCoveredByCredit(): bool` |
+| `CheckoutSessionProration` | `type`, `basis`, `currentDailyRate`, `newDailyRate`, `remainingDays` / `amountDue` / `daysAdded` (`?int`), `creditAdded`, `newExpiryDate` |
+| `PlanSwitch` | `oldPlan`, `newPlan` (`?PlanSwitchPlan`) |
+| `PlanSwitchPlan` | `pbpId`, `name`, `price` (`?int`, whole NPR), `intervalType`, `intervalCount` (`?int`) |
+| `CoveredByCredit` | `today`, `autoRenewsOn`, `coveredUntil`, `planName`, `intervalLabel`, `currency`, `renewalPrice`, `youPay`, `creditLeft` |
 | `CheckoutSessionDetail` | `publicId`, `lineItems` (`array`, as it arrived), `customerId`, `sellerDetails` (`?CheckoutSeller`), `returnUrl`, `expiresAt`, `completedAt`, `isExpired` (`?bool`) |
 | `CheckoutSeller` | `id`, `phone`, `businessLogo`, `businessName` |
 | `WebhookEndpoint` | `id` (a `whk_…` public id), `event` (`WebhookEvent\|string\|null`), `endpointUrl`, `isActive` (`?bool`), `createdAt` |
 | `SigningSecret` | `signingSecret` (`string`, non-null) |
-| `PlanChangeQuote` | `type`, `basis`, `currentDailyRate`, `newDailyRate`, `remainingDays` / `amountDue` / `daysAdded` (`?int`), `newExpiryDate`, `checkoutSessionId`, `checkoutUrl` |
+| `PlanChangeQuote` | `type`, `basis`, `currentDailyRate`, `newDailyRate`, `remainingDays` / `amountDue` / `daysAdded` (`?int`), `newExpiryDate`, `checkoutSessionId`, `checkoutUrl`, `currentPlan` / `newPlan` (`?PlanSwitchPlan`), `creditAdded`, `effectiveDate`, `prorationMode`, `renewalAmount` (`?int`), `reason`, `proration` (`?CheckoutSessionProration`), `planSwitch` (`?PlanSwitch`) |
 | `SubSeller` | `id` (a `usr_…` public id), `email`, `legalBusinessName`, `kyc` (`?SubSellerKyc`), `createdAt` |
 | `SubSellerKyc` | `status`, `rejectionReason` (plain text, only while `KYC_RE_VERIFICATION`), `resubmittedAt`, `verifiedAt` |
+| `SubSellerCut` | `cutType` (`percent` or `fixed`), `cutValue` (decimal string); both `null` when no cut is set |
+| `Account` | `id` (a `usr_…` public id), `email`, `legalBusinessName`, `kyc` (`?SubSellerKyc`), `createdAt`, `phone`, `contactPersonName`, `businessAddress`, `taxDocumentType`, `number`, `businessLogo` (a URL), `registrationDocument` (`?KycDocumentLink`) |
+| `KycDocumentLink` | `url` (signed, expires), `contentType`, `fileName` |
+| `FeeInvoice` | `number`, `issuer` (a `usr_…` id, or `suqo`), `payer` (a `usr_…` id), `period` (`Y-m-d`), `mode` (`live` or `test`), `amount`, `paidAmount`, `paidAt`, `status` (`open` or `paid`) |
 | `SubSellerConsent` | `consentId` (a `con_…` id), `detail` (`string`, non-null) |
 | `SubSellerRegistration` | `result` (`SubSellerRegistration::CREATED` or `::CONSENT_REQUESTED`, SDK values), `subSeller` (`?SubSeller`), `consentId`, `detail` |
 | `NotificationSettings` | `buyerEmailNotificationsEnabled`, `buyerSmsNotificationsEnabled` (`?bool`) |
@@ -232,6 +242,11 @@ enum WebhookEvent: string
     case ApiKeyExpired              = 'api_key.expired';
     case SubscriptionRenewalReminder = 'subscription.renewal_reminder';
     case KycStatusChanged           = 'kyc.status_changed';
+    case SubscriptionPlanChanged    = 'subscription.plan_changed';
+    case SubscriptionScheduledChangeCancelled = 'subscription.scheduled_change_cancelled';
+    case InvoiceIssued              = 'invoice.issued';
+    case InvoicePaid                = 'invoice.paid';
+    case InvoiceReminder            = 'invoice.reminder';
 }
 ```
 
@@ -492,6 +507,27 @@ PlanChangeParams::inline(
     int $intervalCount,
     array $extra = [],
 );
+
+// Either shape, with a billing mode. Returns a copy; the original is unchanged.
+$params->withProrationMode(ProrationMode|string $mode);
+```
+
+`ProrationMode` (`Suqo\ProrationMode`) is a backed enum: `ProrateImmediately`
+(`prorate_immediately`, the API's default) and `NextBillingDate`
+(`next_billing_date`). `ProrationMode::parse()` behaves like
+`IntervalType::parse()`. Left unset, no `proration_mode` is sent.
+
+### `SubSellerCutParams`
+
+The body of `subSellers->updateCut()`. A `PUT`, so both fields are always sent:
+
+```php
+new SubSellerCutParams(
+    ?string $cutType,    // percent or fixed — must match the sub-seller's SUQO fee type
+    ?string $cutValue,   // decimal string; a percent cut is at most 100
+    array $extra = [],
+);
+SubSellerCutParams::clear();   // both null: no cut
 ```
 
 ### `BankAccountParams`

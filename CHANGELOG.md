@@ -8,7 +8,69 @@ project follows [Semantic Versioning](https://semver.org/) as described in
 
 ## [Unreleased]
 
-_Nothing yet._
+Additive — a **MINOR** change under [VERSIONING.md](VERSIONING.md). Catch-up
+sync with be-suqo `main` at `ad11e84` (#1724, #1725, #1734). No existing class,
+method, property type or exception parent moves. New model properties are
+nullable, and the one new input is a new method on `PlanChangeParams`.
+
+### Added
+
+- `$suqo->subscriptions->cancelScheduledChange($id)`:
+  `DELETE /subscriptions/{id}/scheduled-change/` withdraws a plan change booked
+  for the next billing date.
+- Plan changes billed at the next billing date: `ProrationMode`
+  (`ProrateImmediately`, `NextBillingDate`) and
+  `PlanChangeParams::withProrationMode()`, sent as `proration_mode` by
+  `changePreview()` and `change()`.
+- `PlanChangeQuote`: `currentPlan` and `newPlan` (`PlanSwitchPlan`),
+  `creditAdded`, `effectiveDate`, `prorationMode` and `renewalAmount`; and on
+  `change()`, `reason`, `proration` (`CheckoutSessionProration`) and
+  `planSwitch` (`PlanSwitch`).
+- `Subscription::$scheduledChange` (`ScheduledPlanChange`, with
+  `ScheduledPlanChangeCustom`) and `Subscription::$creditBalance`, the renewal
+  credit.
+- `CheckoutSession`: `reason`, `proration` and `planSwitch` on every session
+  response.
+- `subscriptions->renew()` can now answer 200 with no session when account
+  credit pays the whole renewal. The `CheckoutSession` then has
+  `isCoveredByCredit()` true, `code`, `detail` and `coveredByCredit`
+  (`CoveredByCredit`), and a null `checkoutUrl`.
+- `$suqo->subSellers->retrieveCut($subSellerId)` and
+  `->updateCut($subSellerId, $params)`: `GET`/`PUT /sub-sellers/{id}/cut/`, your
+  cut on a sub-seller's BYOP payments. Adds `SubSellerCut` and
+  `SubSellerCutParams`.
+- `$suqo->accountDetails->retrieve()`: `GET /account/`, the account a client
+  runs as with its registration details. Adds `Account` and `KycDocumentLink`.
+- `$suqo->feeInvoices`, `list` and `autoPaging`: `GET /fee-invoices/`. Adds
+  `FeeInvoice`. Throws `SuqoConfigError` on a `withAccount()` client.
+- Five webhook events in `WebhookEvent`: `SubscriptionPlanChanged`,
+  `SubscriptionScheduledChangeCancelled`, `InvoiceIssued`, `InvoicePaid` and
+  `InvoiceReminder`.
+- Examples: `show_account.php` and `list_fee_invoices.php`, new subcommands in
+  `manage_sub_sellers.php`, and `manage_subscription.php` split into one
+  subcommand per route. The playground gains Account and Fee invoices pages, a
+  cut form, a proration mode and a scheduled-change panel.
+
+### Changed
+
+- The API now answers field errors on `changePreview()` and `change()` with 422
+  instead of 400, so they surface as a `SuqoError` with `status` 422 (concretely
+  `ServerError`) rather than a `ValidationError`. The field-keyed body is in
+  `rawBody`. No SDK code changed. `updateBillingCycle()` also answers 422 while a
+  plan change is scheduled.
+- On sandbox a submitted KYC now reads `KYC_VERIFIED` straight away, with
+  `verifiedAt` null.
+
+### Not yet exposed
+
+- Bank accounts by public id. The API now returns a bank account's `id` as a
+  `bnkac_…` string and takes it in the path. `BankAccount::$id` is typed
+  `?int` and `bankAccounts->read()`, `update()`, `delete()` and `sendOtp()`
+  take `int`, so `$id` now reads `null` and those four calls can't reach an
+  account. Widening the type is breaking under VERSIONING.md, so this waits
+  for a human decision.
+- The bodies of the `invoice.*` webhook events, which the API doesn't publish
+  yet.
 
 ## [1.3.0] - 2026-12-11
 

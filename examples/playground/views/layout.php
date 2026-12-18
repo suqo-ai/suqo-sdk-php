@@ -17,6 +17,8 @@ $nav = [
     '/byop' => 'BYOP',
     '/sub-sellers' => 'Sub-sellers',
     '/notifications' => 'Notifications',
+    '/account' => 'Account',
+    '/fee-invoices' => 'Fee invoices',
     '/webhooks' => 'Webhooks',
     '/webhook' => 'Verify',
 ];

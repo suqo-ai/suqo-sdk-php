@@ -9,10 +9,12 @@ use Suqo\Http\RetryPolicy;
 use Suqo\Http\Transport;
 use Suqo\Http\UrlBuilder;
 use Suqo\Logging\Logger;
+use Suqo\Resource\AccountDetails;
 use Suqo\Resource\BankAccounts;
 use Suqo\Resource\Byop;
 use Suqo\Resource\CheckoutSessions;
 use Suqo\Resource\Customers;
+use Suqo\Resource\FeeInvoices;
 use Suqo\Resource\NotificationSettings;
 use Suqo\Resource\Payouts;
 use Suqo\Resource\Products;
@@ -79,6 +81,20 @@ final class SuqoClient
      */
     public readonly NotificationSettings $notificationSettings;
 
+    /**
+     * The account this client runs as, with its registration details: the
+     * key's own, or the sub-seller bound by {@see self::withAccount()}. Named
+     * `accountDetails` because {@see self::$account} reads the bound id.
+     */
+    public readonly AccountDetails $accountDetails;
+
+    /**
+     * Fee invoices you issued to your sub-sellers, and SUQO's on your links.
+     * Read by the key's own account only: its calls throw SuqoConfigError on a
+     * client built with {@see self::withAccount()}.
+     */
+    public readonly FeeInvoices $feeInvoices;
+
     private readonly Transport $transport;
 
     /**
@@ -138,6 +154,8 @@ final class SuqoClient
         $this->byop = new Byop($this->transport);
         $this->subSellers = new SubSellers($this->transport);
         $this->notificationSettings = new NotificationSettings($this->transport);
+        $this->accountDetails = new AccountDetails($this->transport);
+        $this->feeInvoices = new FeeInvoices($this->transport);
     }
 
     /**
