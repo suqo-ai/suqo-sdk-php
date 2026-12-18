@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Suqo\Tests\Unit;
 
 use Suqo\Exception\SuqoConfigError;
+use Suqo\Model\FeeInvoice;
 use Suqo\Resource\FeeInvoices;
 use Suqo\SuqoClient;
 use Suqo\Tests\Support\MockHttpClient;
@@ -66,7 +67,7 @@ final class FeeInvoicesTest extends TransportTestCase
         $client = (new MockHttpClient())->pushJson(200, self::page());
 
         $numbers = array_map(
-            static fn ($invoice) => $invoice->number,
+            static fn (FeeInvoice $invoice): ?string => $invoice->number,
             iterator_to_array((new FeeInvoices($this->transport($client)))->autoPaging(), false),
         );
 

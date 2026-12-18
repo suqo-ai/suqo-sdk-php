@@ -57,7 +57,7 @@ final class WebhooksTest extends TransportTestCase
         self::assertSame(
             [WebhookEvent::SubscriptionPlanChanged, WebhookEvent::SubscriptionScheduledChangeCancelled, WebhookEvent::InvoiceIssued, WebhookEvent::InvoicePaid, WebhookEvent::InvoiceReminder],
             array_map(
-                static fn (string $event) => WebhookEvent::parse($event),
+                static fn (string $event): WebhookEvent|string|null => WebhookEvent::parse($event),
                 ['subscription.plan_changed', 'subscription.scheduled_change_cancelled', 'invoice.issued', 'invoice.paid', 'invoice.reminder'],
             ),
         );

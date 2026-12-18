@@ -319,7 +319,10 @@ final class SubscriptionsTest extends TransportTestCase
             PlanChangeParams::inline('Pro', '1500', IntervalType::Month, 1)->withProrationMode('prorate_immediately'),
         );
 
-        self::assertSame('prorate_immediately', self::decodeBody($client)['proration_mode'] ?? null);
+        self::assertSame(
+            ['proration_mode' => 'prorate_immediately', 'name' => 'Pro', 'amount' => '1500', 'interval_type' => 'month', 'interval_count' => 1],
+            self::decodeBody($client),
+        );
     }
 
     public function testWithProrationModeLeavesTheOriginalUnchanged(): void
