@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Suqo\Params;
 
 use Suqo\IntervalType;
+use Suqo\ProrationMode;
 
 /**
  * The target of `subscriptions.changePreview` and `subscriptions.change`
@@ -14,6 +15,9 @@ use Suqo\IntervalType;
  * `pbp_id` alone, or the four inline fields together — and rejects any inline
  * field sent beside a `pbp_id`. The two named constructors make the mixture
  * unrepresentable.
+ *
+ * Either shape takes a billing mode through {@see self::withProrationMode()}.
+ * Left unset, the API prorates immediately.
  */
 final class PlanChangeParams
 {
@@ -56,6 +60,19 @@ final class PlanChangeParams
             'interval_type' => $intervalType instanceof IntervalType ? $intervalType->value : $intervalType,
             'interval_count' => $intervalCount,
         ] + $extra);
+    }
+
+    /**
+     * A copy that sends `proration_mode`. `ProrationMode::NextBillingDate`
+     * charges nothing now and books the change for the current expiry; it then
+     * shows on the subscription as `scheduledChange`. This object is left
+     * unchanged.
+     */
+    public function withProrationMode(ProrationMode|string $mode): self
+    {
+        return new self(
+            ['proration_mode' => $mode instanceof ProrationMode ? $mode->value : $mode] + $this->wire,
+        );
     }
 
     /** @return array<string, mixed> */

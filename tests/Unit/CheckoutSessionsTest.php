@@ -217,6 +217,25 @@ final class CheckoutSessionsTest extends TransportTestCase
         }
     }
 
+    public function testCreateDecodesTheReasonOfANewSession(): void
+    {
+        $client = (new MockHttpClient())->pushJson(201, [
+            'public_id' => 'cks_3n9k2xQ7m',
+            'expires_at' => '2026-07-03T10:45:00Z',
+            'checkout_url' => 'https://app.suqo.ai/checkout/cks_3n9k2xQ7m',
+            'reason' => 'new',
+            'proration' => null,
+            'plan_switch' => null,
+        ]);
+
+        $session = (new CheckoutSessions($this->transport($client)))->create(new CreateCheckoutSessionParams(
+            items: [CheckoutItem::billingPeriod('pbp_3n9k2x')],
+            returnUrl: 'https://merchant.example.com/done',
+        ));
+
+        self::assertSame(['new', null, null], [$session->reason, $session->proration, $session->planSwitch]);
+    }
+
     public function testTheCheckoutSessionsResourceIsWiredOntoTheClient(): void
     {
         $suqo = new \Suqo\SuqoClient(apiKey: self::KEY, httpClient: new MockHttpClient());
