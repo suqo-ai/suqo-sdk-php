@@ -7,9 +7,10 @@ acts for: ones you registered, and ones already on SUQO that gave you consent.
 A business can have several parents. Each parent sees only the customers,
 subscriptions and other records it created while acting for that business.
 
-Six operations: [`list`](#list), [`autoPaging`](#autopaging),
+Eight operations: [`list`](#list), [`autoPaging`](#autopaging),
 [`register`](#register), [`requestConsent`](#requestconsent),
-[`verifyConsent`](#verifyconsent) and [`resubmitKyc`](#resubmitkyc). To act as a
+[`verifyConsent`](#verifyconsent), [`resubmitKyc`](#resubmitkyc),
+[`retrieveCut`](#retrievecut) and [`updateCut`](#updatecut). To act as a
 sub-seller once you have its `id`, see
 [`SuqoClient::withAccount()`](client.md#withaccount).
 
@@ -27,6 +28,8 @@ Every operation has a subcommand in the example:
 | [`requestConsent`](#requestconsent) | `php examples/manage_sub_sellers.php consent <email>` |
 | [`verifyConsent`](#verifyconsent) | `php examples/manage_sub_sellers.php verify <consent_id> <code>` |
 | [`resubmitKyc`](#resubmitkyc) | `php examples/manage_sub_sellers.php resubmit-kyc <usr_id> <document>` |
+| [`retrieveCut`](#retrievecut) | `php examples/manage_sub_sellers.php cut <usr_id>` |
+| [`updateCut`](#updatecut) | `php examples/manage_sub_sellers.php set-cut <usr_id> <percent\|fixed> <value>`, or `clear-cut <usr_id>` |
 | acting as one ([`withAccount`](client.md#withaccount)) | `php examples/manage_sub_sellers.php act <usr_id>` |
 
 ## The record
@@ -46,6 +49,9 @@ Every operation has a subcommand in the example:
 
 `status` stays a string so a value added server-side needs no SDK release.
 `rejectionReason` is `null` unless the status is `KYC_RE_VERIFICATION`.
+
+On sandbox nobody reviews KYC, so a submitted one reads `KYC_VERIFIED` straight
+away, with `verifiedAt` `null`.
 
 ## `list`
 
@@ -225,3 +231,70 @@ $sub = $suqo->subSellers->resubmitKyc('usr_8c1d2e3f4', new ResubmitSubSellerKycP
   verified.
 - `NotFoundError` (404) when the id isn't one of your active sub-sellers.
 - `RateLimitError` (429) past the shared registration limit.
+
+## `retrieveCut`
+
+```php
+public function retrieveCut(string $subSellerId, ?Cancellation $cancellation = null): SubSellerCut
+```
+
+`GET /api/v1/sub-sellers/{id}/cut/` — your cut on one sub-seller's BYOP
+payments.
+
+| Parameter | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `subSellerId` | `string` | — | The sub-seller's `usr_…` id. Escaped into the path. |
+| `cancellation` | `?Cancellation` | `null` | |
+
+**Returns** `Suqo\Model\SubSellerCut` — `cutType` (`percent` or `fixed`, in
+NPR) and `cutValue` (a decimal string). Both are `null` when no cut is set.
+
+**Throws** `NotFoundError` on 404 — a business you don't act for, or one that
+is deactivated. `KycRequiredError` on 403 while your own KYC isn't verified.
+`SuqoConfigError` before any request on a `withAccount()` client.
+
+```php
+$cut = $suqo->subSellers->retrieveCut('usr_8c1d2e3f4');
+
+echo $cut->cutType === null ? 'no cut' : "{$cut->cutType} {$cut->cutValue}", PHP_EOL;
+```
+
+## `updateCut`
+
+```php
+public function updateCut(
+    string $subSellerId,
+    SubSellerCutParams $params,
+    ?Cancellation $cancellation = null,
+): SubSellerCut
+```
+
+`PUT /api/v1/sub-sellers/{id}/cut/` — set, change or clear your cut. A `PUT`:
+both fields are always sent.
+
+| Parameter | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `subSellerId` | `string` | — | The sub-seller's `usr_…` id. |
+| `params` | `SubSellerCutParams` | — | `new SubSellerCutParams($cutType, $cutValue)`, or `SubSellerCutParams::clear()`. |
+| `cancellation` | `?Cancellation` | `null` | |
+
+The rules, all checked by the API:
+
+- `cutType` must match the SUQO fee type on that sub-seller (`percent` or
+  `fixed`).
+- Type and value are set together, with a value of 0 or more, or both `null`.
+- A `percent` value is at most 100.
+
+**Returns** the `SubSellerCut` as saved.
+
+**Throws** `ValidationError` on 400 — keyed on `cut_type` for a type that
+doesn't match, or under `non_field_errors` for the pair and 100% rules. Errors
+are otherwise as on [`retrieveCut`](#retrievecut). A write, so it is not
+retried.
+
+```php
+use Suqo\Params\SubSellerCutParams;
+
+$suqo->subSellers->updateCut('usr_8c1d2e3f4', new SubSellerCutParams('percent', '2.50'));
+$suqo->subSellers->updateCut('usr_8c1d2e3f4', SubSellerCutParams::clear());
+```

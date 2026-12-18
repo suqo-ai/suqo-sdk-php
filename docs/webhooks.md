@@ -194,9 +194,16 @@ An account may hold **one webhook per event**. The events are the cases of
 
 `checkout.succeeded`, `checkout.failed`, `subscription.status_changed`,
 `subscription.renewal_reminder`, `api_key.created`, `api_key.deleted`,
-`api_key.expiring_soon`, `api_key.expired`, `kyc.status_changed`.
+`api_key.expiring_soon`, `api_key.expired`, `kyc.status_changed`,
+`subscription.plan_changed`, `subscription.scheduled_change_cancelled`,
+`invoice.issued`, `invoice.paid`, `invoice.reminder`.
 
-Two of them carry bodies worth knowing:
+The `invoice.*` events cover fee invoices (see
+[fee-invoices.md](fee-invoices.md)): one issued, one paid, and a reminder for
+one still open. The API doesn't publish their bodies yet, so this page
+doesn't describe them.
+
+These carry bodies worth knowing:
 
 - **`kyc.status_changed`** fires each time the KYC of your account, or of a
   sub-seller you act for, is submitted, approved or rejected. Its body has
@@ -214,6 +221,19 @@ Two of them carry bodies worth knowing:
   `expiry`, `after_three_days` or `after_seven_days`) and `scheduled_at` (a
   date). It is delivered at least once, so key on `subscription_id` and
   `reminder_type`.
+- **`subscription.plan_changed`** fires on every plan switch, immediate or
+  scheduled. Its body has `subscription_id`, `previous_plan` and `new_plan`
+  (each `pbp_id`, `name`, `price` in whole NPR, `interval_type`,
+  `interval_count`, as `PlanSwitchPlan` reads them), `source` (the
+  `proration_mode` the change was requested with), `effective_date` (the real
+  switch time; for a paid upgrade, when it was paid), `credit_added` and
+  `credit_balance` (decimal strings) and `new_expiry_date`.
+- **`subscription.scheduled_change_cancelled`** fires when a change booked with
+  `next_billing_date` is dropped before it applies. Its body has
+  `subscription_id`, `reason` (`seller_cancelled` after
+  `subscriptions->cancelScheduledChange()`, `invalid_target`,
+  `subscription_ended` or `replaced_by_immediate_change`), `pbp_id` or
+  `custom` (the target, as on `ScheduledPlanChange`) and `effective_date`.
 
 ```php
 use Suqo\Model\WebhookEvent;

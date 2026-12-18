@@ -18,8 +18,10 @@ Everything is namespaced under `Suqo\`, PSR-4 from `src/`.
 | [payouts.md](payouts.md) | `Resource\Payouts` — `list`, `autoPaging`, `create`, `read` |
 | [bank-accounts.md](bank-accounts.md) | `Resource\BankAccounts` — `list`, `create`, `read`, `update`, `delete`, `sendOtp` |
 | [byop.md](byop.md) | `Resource\Byop` — `paymentMethods`, `updateCredentials`, `updateFee` |
-| [sub-sellers.md](sub-sellers.md) | `Resource\SubSellers` — `list`, `autoPaging`, `register`, `requestConsent`, `verifyConsent`, `resubmitKyc` |
+| [sub-sellers.md](sub-sellers.md) | `Resource\SubSellers` — `list`, `autoPaging`, `register`, `requestConsent`, `verifyConsent`, `resubmitKyc`, `retrieveCut`, `updateCut` |
 | [notification-settings.md](notification-settings.md) | `Resource\NotificationSettings` — `retrieve`, `update` |
+| [account.md](account.md) | `Resource\AccountDetails` — `retrieve` |
+| [fee-invoices.md](fee-invoices.md) | `Resource\FeeInvoices` — `list`, `autoPaging` |
 | [webhooks.md](webhooks.md) | `Webhook::verify`, `SuqoClient::verifyWebhook`, and `Resource\Webhooks` — the eight management operations |
 | [errors.md](errors.md) | the exception hierarchy, error fields, `ErrorMapper` |
 | [models.md](models.md) | response models, params objects, `SubscriptionStatus` |
@@ -50,6 +52,7 @@ Everything callable, in one table.
 | `$suqo->subscriptions->updateBillingCycle(…)` | `MessageResponse` | [subscriptions](subscriptions.md#updatebillingcycle) |
 | `$suqo->subscriptions->changePreview(…)` | `PlanChangeQuote` | [subscriptions](subscriptions.md#changepreview) |
 | `$suqo->subscriptions->change(…)` | `PlanChangeQuote` | [subscriptions](subscriptions.md#change) |
+| `$suqo->subscriptions->cancelScheduledChange(…)` | `void` | [subscriptions](subscriptions.md#cancelscheduledchange) |
 | `$suqo->customers->list(…)` | `Page<Customer>` | [customers](customers.md#list) |
 | `$suqo->customers->autoPaging(…)` | `Generator<int, Customer>` | [customers](customers.md#autopaging) |
 | `$suqo->customers->read(…)` | `Customer` | [customers](customers.md#read) |
@@ -76,8 +79,14 @@ Everything callable, in one table.
 | `$suqo->subSellers->requestConsent(…)` | `SubSellerConsent` | [sub-sellers](sub-sellers.md#requestconsent) |
 | `$suqo->subSellers->verifyConsent(…)` | `SubSeller` | [sub-sellers](sub-sellers.md#verifyconsent) |
 | `$suqo->subSellers->resubmitKyc(…)` | `SubSeller` | [sub-sellers](sub-sellers.md#resubmitkyc) |
+| `$suqo->subSellers->retrieveCut(…)` | `SubSellerCut` | [sub-sellers](sub-sellers.md#retrievecut) |
+| `$suqo->subSellers->updateCut(…)` | `SubSellerCut` | [sub-sellers](sub-sellers.md#updatecut) |
 | `$suqo->notificationSettings->retrieve(…)` | `NotificationSettings` | [notification-settings](notification-settings.md#retrieve) |
 | `$suqo->notificationSettings->update(…)` | `NotificationSettings` | [notification-settings](notification-settings.md#update) |
+| `$suqo->accountDetails->retrieve(…)` | `Account` | [account](account.md#retrieve) |
+| `$suqo->feeInvoices->list(…)` | `Page<FeeInvoice>` | [fee-invoices](fee-invoices.md#list) |
+| `$suqo->feeInvoices->autoPaging(…)` | `Generator<int, FeeInvoice>` | [fee-invoices](fee-invoices.md#autopaging) |
+| `PlanChangeParams::…->withProrationMode(…)` | `PlanChangeParams` | [models](models.md#planchangeparams) |
 | `$suqo->webhooks->list(…)` | `list<WebhookEndpoint>` | [webhooks](webhooks.md#list) |
 | `$suqo->webhooks->create(…)` | `WebhookEndpoint` | [webhooks](webhooks.md#create) |
 | `$suqo->webhooks->read(…)` | `WebhookEndpoint` | [webhooks](webhooks.md#read) |

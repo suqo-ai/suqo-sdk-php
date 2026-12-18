@@ -31,6 +31,13 @@ public function create(
 **Returns** `Suqo\Model\CheckoutSession` — `publicId` (`cks_…`), `expiresAt`,
 `checkoutUrl`. Send `checkoutUrl` to the buyer.
 
+Every session response also says why the session was opened: `reason` is
+`new`, `renewal`, `plan_change` or `billing_fee` (kept a string, so a value
+added later needs no SDK release). On a `plan_change` session, `proration`
+(`?CheckoutSessionProration`) carries the quote it was opened with and
+`planSwitch` (`?PlanSwitch`) the plan being left and the plan being bought;
+both are `null` for every other reason. A session opened here is `new`.
+
 **Throws** `ValidationError` on 400 (an item, the customer or the return URL was
 rejected), `RateLimitError` on 429, `AuthenticationError` on 401,
 `KycRequiredError` / `PermissionDeniedError` on 403.
