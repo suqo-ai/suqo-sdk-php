@@ -6,7 +6,7 @@ namespace Suqo\Model;
 
 /**
  * A signed link to an uploaded KYC document, such as
- * {@see Account::$registrationDocument}.
+ * {@see AccountDetails::$registrationDocument}.
  *
  * The link expires: fetch the record again rather than storing `url`.
  */

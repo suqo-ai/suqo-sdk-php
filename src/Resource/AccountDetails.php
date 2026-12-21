@@ -6,7 +6,7 @@ namespace Suqo\Resource;
 
 use Suqo\Cancellation;
 use Suqo\Endpoints;
-use Suqo\Model\Account;
+use Suqo\Model\AccountDetails as AccountDetailsModel;
 
 /**
  * The account a request runs as, with the details it was registered with.
@@ -26,7 +26,7 @@ final class AccountDetails extends AbstractResource
      *
      * @throws \Suqo\Exception\SuqoError
      */
-    public function retrieve(?Cancellation $cancellation = null): Account
+    public function retrieve(?Cancellation $cancellation = null): AccountDetailsModel
     {
         $response = $this->transport->request(
             'GET',
@@ -36,6 +36,6 @@ final class AccountDetails extends AbstractResource
             $cancellation,
         );
 
-        return Account::fromWire($response->object());
+        return AccountDetailsModel::fromWire($response->object());
     }
 }

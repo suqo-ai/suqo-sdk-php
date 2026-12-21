@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-/** @var \Suqo\Model\Account|null $account */
+/** @var \Suqo\Model\AccountDetails|null $account */
 /** @var \Suqo\Exception\SuqoError|null $error */
 
 $acting = actingAccount();

@@ -17,7 +17,7 @@ namespace Suqo\Model;
  * `businessLogo` is a URL, or null. `registrationDocument` is a signed link
  * that expires, so fetch the account again rather than storing it.
  */
-final class Account extends Model
+final class AccountDetails extends Model
 {
     /** @param array<string, mixed> $wire */
     private function __construct(

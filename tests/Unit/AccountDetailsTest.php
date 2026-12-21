@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Suqo\Tests\Unit;
 
 use Suqo\Exception\PermissionDeniedError;
+use Suqo\Model\AccountDetails as AccountDetailsModel;
 use Suqo\Resource\AccountDetails;
 use Suqo\SuqoClient;
 use Suqo\Tests\Support\MockHttpClient;
@@ -15,6 +16,13 @@ use Suqo\Tests\Support\TransportTestCase;
  */
 final class AccountDetailsTest extends TransportTestCase
 {
+    public function testRetrieveReturnsTheAccountDetailsModel(): void
+    {
+        $client = (new MockHttpClient())->pushJson(200, ['id' => 'usr_8c1d2e3f4']);
+
+        self::assertInstanceOf(AccountDetailsModel::class, (new AccountDetails($this->transport($client)))->retrieve());
+    }
+
     public function testRetrieveHitsItsRoute(): void
     {
         $client = (new MockHttpClient())->pushJson(200, self::record());
