@@ -752,7 +752,7 @@ switch ($route) {
         redirect('/payouts?id=' . urlencode($payout?->payoutId ?? ''));
 
     case 'GET /bank-accounts':
-        $lookup = queryInt('id');
+        $lookup = query('id');
         $detail = null;
         $detailError = null;
 
@@ -805,12 +805,12 @@ switch ($route) {
 
         $id = post('account_id');
 
-        if ($id === null || !ctype_digit($id)) {
-            flash('error', 'A bank account id (an integer) is required.');
+        if ($id === null) {
+            flash('error', 'A bank account id (bnkac_…) is required.');
             redirect('/bank-accounts');
         }
 
-        [$result, $error] = attempt(static fn (SuqoClient $suqo) => $suqo->bankAccounts->sendOtp((int) $id));
+        [$result, $error] = attempt(static fn (SuqoClient $suqo) => $suqo->bankAccounts->sendOtp($id));
 
         flash($error !== null ? 'error' : 'ok', $error !== null ? describeError($error) : ($result?->detail ?? ''));
         redirect('/bank-accounts');
@@ -821,7 +821,7 @@ switch ($route) {
         $id = post('account_id');
         $code = post('code');
 
-        if ($id === null || !ctype_digit($id) || $code === null || !ctype_digit($code)) {
+        if ($id === null || $code === null || !ctype_digit($code)) {
             flash('error', 'The account id and the emailed 6-digit code are both required.');
             redirect('/bank-accounts');
         }
@@ -835,12 +835,12 @@ switch ($route) {
             branch: post('branch'),
         );
 
-        [$account, $error] = attempt(static fn (SuqoClient $suqo) => $suqo->bankAccounts->update((int) $id, $params));
+        [$account, $error] = attempt(static fn (SuqoClient $suqo) => $suqo->bankAccounts->update($id, $params));
 
         if ($error !== null) {
             flash('error', describeError($error));
         } elseif ($account !== null) {
-            flash('ok', sprintf('Account %d verified at %s.', $account->id ?? 0, $account->verifiedAt ?? '-'));
+            flash('ok', sprintf('Account %s verified at %s.', $account->id ?? '-', $account->verifiedAt ?? '-'));
         }
 
         redirect('/bank-accounts?id=' . urlencode($id));
@@ -850,13 +850,13 @@ switch ($route) {
 
         $id = post('account_id');
 
-        if ($id === null || !ctype_digit($id)) {
-            flash('error', 'A bank account id (an integer) is required.');
+        if ($id === null) {
+            flash('error', 'A bank account id (bnkac_…) is required.');
             redirect('/bank-accounts');
         }
 
         [, $error] = attempt(static function (SuqoClient $suqo) use ($id): bool {
-            $suqo->bankAccounts->delete((int) $id);
+            $suqo->bankAccounts->delete($id);
 
             return true;
         });

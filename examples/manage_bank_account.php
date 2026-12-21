@@ -39,7 +39,7 @@ try {
             branch: 'Kathmandu',
         ));
 
-        echo 'added account ', $account->id, PHP_EOL;
+        echo 'added account ', $account->id, PHP_EOL; // bnkac_…
     }
 
     // The full number while unverified, masked once verified.
@@ -47,12 +47,12 @@ try {
          ' verified ', $account->verifiedAt ?? 'no', PHP_EOL;
 
     if ($code === null) {
-        echo $suqo->bankAccounts->sendOtp((int) $account->id)->detail, PHP_EOL;
+        echo $suqo->bankAccounts->sendOtp((string) $account->id)->detail, PHP_EOL;
         echo 'rerun with the emailed code to verify.', PHP_EOL;
         exit(0);
     }
 
-    $account = $suqo->bankAccounts->update((int) $account->id, new BankAccountUpdateParams(code: (int) $code));
+    $account = $suqo->bankAccounts->update((string) $account->id, new BankAccountUpdateParams(code: (int) $code));
 
     echo 'verified at ', $account->verifiedAt ?? '-', PHP_EOL;
 } catch (ValidationError $e) {
