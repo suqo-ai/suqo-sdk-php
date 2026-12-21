@@ -47,4 +47,12 @@ final class CheckoutSessionProration extends Model
             $wire,
         );
     }
+
+    /** @param array<string, mixed> $wire */
+    public static function fromWireKey(array $wire, string $key): ?self
+    {
+        $value = Wire::object($wire, $key);
+
+        return $value === null ? null : self::fromWire($value);
+    }
 }

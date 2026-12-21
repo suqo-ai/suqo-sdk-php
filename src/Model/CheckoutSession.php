@@ -51,8 +51,8 @@ final class CheckoutSession extends Model
             Wire::nstr($wire, 'expires_at'),
             Wire::nstr($wire, 'checkout_url'),
             Wire::nstr($wire, 'reason'),
-            self::prorationFromWire($wire),
-            self::planSwitchFromWire($wire),
+            CheckoutSessionProration::fromWireKey($wire, 'proration'),
+            PlanSwitch::fromWireKey($wire, 'plan_switch'),
             Wire::nstr($wire, 'code'),
             Wire::nstr($wire, 'detail'),
             self::coveredByCreditFromWire($wire),
@@ -67,30 +67,6 @@ final class CheckoutSession extends Model
     public function isCoveredByCredit(): bool
     {
         return $this->code === 'covered_by_credit';
-    }
-
-    /**
-     * @internal Shared with {@see PlanChangeQuote}.
-     *
-     * @param array<string, mixed> $wire
-     */
-    public static function prorationFromWire(array $wire): ?CheckoutSessionProration
-    {
-        $value = Wire::object($wire, 'proration');
-
-        return $value === null ? null : CheckoutSessionProration::fromWire($value);
-    }
-
-    /**
-     * @internal Shared with {@see PlanChangeQuote}.
-     *
-     * @param array<string, mixed> $wire
-     */
-    public static function planSwitchFromWire(array $wire): ?PlanSwitch
-    {
-        $value = Wire::object($wire, 'plan_switch');
-
-        return $value === null ? null : PlanSwitch::fromWire($value);
     }
 
     /** @param array<string, mixed> $wire */

@@ -81,8 +81,8 @@ final class PlanChangeQuote extends Model
             Wire::nstr($wire, 'proration_mode'),
             Wire::count($wire, 'renewal_amount'),
             Wire::nstr($wire, 'reason'),
-            CheckoutSession::prorationFromWire($wire),
-            CheckoutSession::planSwitchFromWire($wire),
+            CheckoutSessionProration::fromWireKey($wire, 'proration'),
+            PlanSwitch::fromWireKey($wire, 'plan_switch'),
             $wire,
         );
     }
