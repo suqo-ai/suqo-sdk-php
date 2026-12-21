@@ -11,6 +11,7 @@ use Suqo\Model\CheckoutSession;
 use Suqo\Model\CreateSubscriptionResponse;
 use Suqo\Model\MessageResponse;
 use Suqo\Model\PlanChangeQuote;
+use Suqo\Model\RenewalCoveredByCredit;
 use Suqo\Model\Subscription;
 use Suqo\Model\SubscriptionPage;
 use Suqo\Pagination;
@@ -186,10 +187,11 @@ final class Subscriptions extends AbstractResource
      * be renewed.
      *
      * When account credit pays the whole renewal the API opens no session and
-     * answers 200 instead of 201: the returned object then has
-     * {@see CheckoutSession::isCoveredByCredit()} true, `checkoutUrl` null and
-     * the details in `coveredByCredit`. There is nothing to pay; the
-     * subscription renews itself on `coveredByCredit->autoRenewsOn`.
+     * answers 200 instead of 201: this then returns a
+     * {@see RenewalCoveredByCredit}, with the details in `coveredByCredit`.
+     * There is nothing to pay; the subscription renews itself on
+     * `coveredByCredit->autoRenewsOn`. Check with `instanceof`. The two are
+     * told apart by the body's `code`, never by the status.
      *
      * Note the route is the singular `/subscription/renew/`, and that the
      * subscription is named in the body rather than the path — so this takes the
@@ -197,8 +199,10 @@ final class Subscriptions extends AbstractResource
      *
      * @throws \Suqo\Exception\SuqoError
      */
-    public function renew(string $subscriptionId, ?Cancellation $cancellation = null): CheckoutSession
-    {
+    public function renew(
+        string $subscriptionId,
+        ?Cancellation $cancellation = null,
+    ): CheckoutSession|RenewalCoveredByCredit {
         $response = $this->transport->request(
             'POST',
             Endpoints::SUBSCRIPTION_RENEW,
@@ -207,7 +211,11 @@ final class Subscriptions extends AbstractResource
             $cancellation,
         );
 
-        return CheckoutSession::fromWire($response->object());
+        $body = $response->object();
+
+        return ($body['code'] ?? null) === RenewalCoveredByCredit::CODE
+            ? RenewalCoveredByCredit::fromWire($body)
+            : CheckoutSession::fromWire($body);
     }
 
     /**

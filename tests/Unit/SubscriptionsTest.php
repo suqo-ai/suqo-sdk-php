@@ -9,6 +9,8 @@ use Suqo\Exception\ServerError;
 use Suqo\Exception\SuqoError;
 use Suqo\Exception\ValidationError;
 use Suqo\IntervalType;
+use Suqo\Model\CheckoutSession;
+use Suqo\Model\RenewalCoveredByCredit;
 use Suqo\Model\SubscriptionStatus;
 use Suqo\Params\PlanChangeParams;
 use Suqo\ProrationMode;
@@ -96,6 +98,10 @@ final class SubscriptionsTest extends TransportTestCase
 
         $session = (new Subscriptions($this->transport($client)))
             ->renew('3fa85f64-5717-4562-b3fc-2c963f66afa6');
+
+        if (!$session instanceof CheckoutSession) {
+            self::fail('Expected a CheckoutSession.');
+        }
 
         self::assertSame('cks_3n9k2xQ7m', $session->publicId);
         self::assertSame('https://app.suqo.ai/checkout/cks_3n9k2xQ7m', $session->checkoutUrl);
@@ -464,23 +470,46 @@ final class SubscriptionsTest extends TransportTestCase
 
         $session = (new Subscriptions($this->transport($client)))->renew(self::PLAN_CHANGE_ID);
 
-        self::assertSame(['renewal', false], [$session->reason, $session->isCoveredByCredit()]);
+        self::assertSame('renewal', $session instanceof CheckoutSession ? $session->reason : null);
     }
 
-    public function testARenewalCoveredByCreditOpensNoSession(): void
+    public function testARenewalCoveredByCreditReturnsItsOwnModel(): void
     {
         $client = (new MockHttpClient())->pushJson(200, self::coveredByCredit());
 
-        $session = (new Subscriptions($this->transport($client)))->renew(self::PLAN_CHANGE_ID);
+        $result = (new Subscriptions($this->transport($client)))->renew(self::PLAN_CHANGE_ID);
 
-        self::assertSame([true, null], [$session->isCoveredByCredit(), $session->checkoutUrl]);
+        self::assertInstanceOf(RenewalCoveredByCredit::class, $result);
+    }
+
+    public function testARenewalCoveredByCreditKeepsItsCodeAndDetail(): void
+    {
+        $client = (new MockHttpClient())->pushJson(200, self::coveredByCredit());
+
+        $result = (new Subscriptions($this->transport($client)))->renew(self::PLAN_CHANGE_ID);
+
+        self::assertSame(
+            ['covered_by_credit', 'This renewal is covered by credit and renews automatically on 2026-12-29.'],
+            $result instanceof RenewalCoveredByCredit ? [$result->code, $result->detail] : null,
+        );
+    }
+
+    /** I3: the body decides, not the status. A 201 carrying the code is still the credit answer. */
+    public function testTheBodyNotTheStatusDecidesTheRenewalShape(): void
+    {
+        $client = (new MockHttpClient())->pushJson(201, self::coveredByCredit());
+
+        $result = (new Subscriptions($this->transport($client)))->renew(self::PLAN_CHANGE_ID);
+
+        self::assertInstanceOf(RenewalCoveredByCredit::class, $result);
     }
 
     public function testARenewalCoveredByCreditDecodesItsDetails(): void
     {
         $client = (new MockHttpClient())->pushJson(200, self::coveredByCredit());
 
-        $covered = (new Subscriptions($this->transport($client)))->renew(self::PLAN_CHANGE_ID)->coveredByCredit;
+        $result = (new Subscriptions($this->transport($client)))->renew(self::PLAN_CHANGE_ID);
+        $covered = $result instanceof RenewalCoveredByCredit ? $result->coveredByCredit : null;
 
         self::assertSame(
             ['2026-12-29', '2026-12-30', 'Daily', '1000.00', '0.00', '2000.00'],

@@ -15,12 +15,8 @@ namespace Suqo\Model;
  * or `billing_fee` (kept a string). `proration` and `planSwitch` are set only
  * on a `plan_change` session.
  *
- * `renew()` can also answer 200 with no session at all, when account credit
- * pays the whole renewal. That body carries `code` `covered_by_credit`, a
- * `detail` message and the `coveredByCredit` block, and every session field is
- * null. Tell the two apart by {@see self::isCoveredByCredit()}, never by
- * status. On every other response `code`, `detail` and `coveredByCredit` are
- * null.
+ * When account credit pays a whole renewal, `renew()` returns a
+ * {@see RenewalCoveredByCredit} instead of this class.
  *
  * Returned by {@see \Suqo\Resource\CheckoutSessions::create()} and
  * {@see \Suqo\Resource\Subscriptions::renew()}.
@@ -35,9 +31,6 @@ final class CheckoutSession extends Model
         public readonly ?string $reason,
         public readonly ?CheckoutSessionProration $proration,
         public readonly ?PlanSwitch $planSwitch,
-        public readonly ?string $code,
-        public readonly ?string $detail,
-        public readonly ?CoveredByCredit $coveredByCredit,
         array $wire,
     ) {
         parent::__construct($wire);
@@ -53,27 +46,7 @@ final class CheckoutSession extends Model
             Wire::nstr($wire, 'reason'),
             CheckoutSessionProration::fromWireKey($wire, 'proration'),
             PlanSwitch::fromWireKey($wire, 'plan_switch'),
-            Wire::nstr($wire, 'code'),
-            Wire::nstr($wire, 'detail'),
-            self::coveredByCreditFromWire($wire),
             $wire,
         );
-    }
-
-    /**
-     * True when `renew()` opened no session because account credit pays the
-     * whole renewal: there is no `checkoutUrl`, and nothing to pay.
-     */
-    public function isCoveredByCredit(): bool
-    {
-        return $this->code === 'covered_by_credit';
-    }
-
-    /** @param array<string, mixed> $wire */
-    private static function coveredByCreditFromWire(array $wire): ?CoveredByCredit
-    {
-        $value = Wire::object($wire, 'covered_by_credit');
-
-        return $value === null ? null : CoveredByCredit::fromWire($value);
     }
 }
