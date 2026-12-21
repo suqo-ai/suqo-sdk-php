@@ -198,7 +198,8 @@ $suqo->subscriptions->cancelScheduledChange($subscriptionId);
 
 A downgrade can leave renewal credit (`creditBalance` on the subscription);
 renewals spend it. When it pays a whole renewal, `renew()` opens no session and
-`isCoveredByCredit()` is true.
+returns a `RenewalCoveredByCredit` instead of a `CheckoutSession`; check with
+`instanceof`.
 
 A plan that cannot change — same price, expired, unpaid, cancelled, a change
 payment already pending or one already scheduled — answers 422, and so does an

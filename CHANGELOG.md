@@ -8,10 +8,12 @@ project follows [Semantic Versioning](https://semver.org/) as described in
 
 ## [Unreleased]
 
-A **MAJOR** change under [VERSIONING.md](VERSIONING.md): `BankAccount::$id`
-changes type (see Changed), which is breaking. The API already stopped sending
-integer ids, so 1.3.x bank-account calls no longer reach an account; the
-TypeScript SDK makes the same change. Catch-up sync with be-suqo `main` at
+A **MAJOR** change under [VERSIONING.md](VERSIONING.md), with two breaking
+changes (see Changed): `BankAccount::$id` changes type, because the API stopped
+sending integer ids and 1.3.x bank-account calls no longer reach an account;
+and `subscriptions->renew()` returns `CheckoutSession|RenewalCoveredByCredit`,
+because the API can now answer a renewal without opening a session. Both match
+the TypeScript SDK and the Naming Map. Catch-up sync with be-suqo `main` at
 `c6114be` (#1724, #1725, #1734, #1736, #1738, #1740). Everything else is
 additive: no other class, method, property type or exception parent moves, and
 new model properties are nullable.
@@ -35,10 +37,9 @@ new model properties are nullable.
 - `reason`, `proration` and `planSwitch` on every session response:
   `CheckoutSession` (create and renew) and `CheckoutSessionDetail`
   (`checkoutSessions->read()`).
-- `subscriptions->renew()` can now answer 200 with no session when account
-  credit pays the whole renewal. The `CheckoutSession` then has
-  `isCoveredByCredit()` true, `code`, `detail` and `coveredByCredit`
-  (`CoveredByCredit`), and a null `checkoutUrl`.
+- `RenewalCoveredByCredit` (`code`, `detail`, `coveredByCredit`, a
+  `CoveredByCredit`): what `subscriptions->renew()` returns when account credit
+  pays the whole renewal and the API opens no session.
 - `$suqo->subSellers->retrieveMdr($subSellerId)` and
   `->updateMdr($subSellerId, $params)`: `GET`/`PATCH
   /sub-sellers/{user_public_id}/mdr/`, your MDR (merchant discount rate) on a
@@ -60,6 +61,12 @@ new model properties are nullable.
 
 ### Changed
 
+- **Breaking.** `subscriptions->renew()` returns
+  `CheckoutSession|RenewalCoveredByCredit` (it returned `CheckoutSession`). When
+  renewal credit pays the whole renewal the API answers 200 with no session, and
+  `renew()` returns a `RenewalCoveredByCredit`; it picks the model from the
+  body's `code`, never the status. Code that reads `checkoutUrl` straight off
+  the result needs an `instanceof CheckoutSession` check first.
 - **Breaking.** Bank accounts are addressed by public id.
   `BankAccount::$id` is now a `?string` holding the `bnkac_…` id (it was
   `?int`), and

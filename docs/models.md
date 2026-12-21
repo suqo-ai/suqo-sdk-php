@@ -128,7 +128,8 @@ properties and `toArray()`.
 | `CreateSubscriptionResponse` | `subscriptionId`, `pbpId`, `status` (`SubscriptionStatus\|string\|null`), `checkoutUrl`, `nextBillingCycle`, `createdAt` |
 | `MessageResponse` | `message` (`string`, non-null, `''` when absent) |
 | `DetailResponse` | `detail` (`string`, non-null, `''` when absent), `deliveryId` (`?string`; set only by `webhooks->testDelivery()`) |
-| `CheckoutSession` | `publicId`, `expiresAt`, `checkoutUrl`, `reason`, `proration` (`?CheckoutSessionProration`), `planSwitch` (`?PlanSwitch`); and, only on a renewal covered by credit, `code`, `detail`, `coveredByCredit` (`?CoveredByCredit`). `isCoveredByCredit(): bool` |
+| `CheckoutSession` | `publicId`, `expiresAt`, `checkoutUrl`, `reason`, `proration` (`?CheckoutSessionProration`), `planSwitch` (`?PlanSwitch`) |
+| `RenewalCoveredByCredit` | `code` (`covered_by_credit`, the `CODE` constant), `detail`, `coveredByCredit` (`?CoveredByCredit`). What `subscriptions->renew()` returns instead of a `CheckoutSession` when renewal credit pays it all |
 | `CheckoutSessionProration` | `type`, `basis`, `currentDailyRate`, `newDailyRate`, `remainingDays` / `amountDue` / `daysAdded` (`?int`), `creditAdded`, `newExpiryDate` |
 | `PlanSwitch` | `oldPlan`, `newPlan` (`?PlanSwitchPlan`) |
 | `PlanSwitchPlan` | `pbpId`, `name`, `price` (`?int`, whole NPR), `intervalType`, `intervalCount` (`?int`) |

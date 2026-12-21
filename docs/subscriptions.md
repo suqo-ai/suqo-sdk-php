@@ -319,11 +319,14 @@ $suqo->subscriptions->resume('3fa85f64-5717-4562-b3fc-2c963f66afa6');
 ## `renew`
 
 ```php
-public function renew(string $subscriptionId, ?Cancellation $cancellation = null): CheckoutSession
+public function renew(
+    string $subscriptionId,
+    ?Cancellation $cancellation = null,
+): CheckoutSession|RenewalCoveredByCredit
 ```
 
-`POST /api/v1/subscription/renew/` (openapi `subscription_renew_create`) — open
-a checkout session for the **next** payment on an existing subscription, reusing
+`POST /api/v1/subscription/renew/` (openapi `subscription_renew_create`) —
+usually opens a checkout session for the **next** payment on an existing subscription, reusing
 its customer and billing period rather than resubmitting them.
 
 Note the singular noun in the path. That is the API's spelling, and the
@@ -335,31 +338,36 @@ a plain string and not a params object.
 | `subscriptionId` | `string` | — | Sent as `subscription_id` in the body. |
 | `cancellation` | `?Cancellation` | `null` | |
 
-**Returns** `Suqo\Model\CheckoutSession` — `publicId`, `expiresAt`,
-`checkoutUrl`, and `reason` (`renewal`). Send the `checkoutUrl` to the buyer to
-collect payment.
+**Returns** one of two models. Check which with `instanceof`:
 
-**Covered by credit.** When the subscription's renewal credit pays the whole
-renewal, the API opens no session and answers **200** instead of 201. The same
-`CheckoutSession` comes back with every session field `null`,
-`isCoveredByCredit()` `true`, `code` `covered_by_credit`, a `detail` message and
-a `coveredByCredit` block (`Suqo\Model\CoveredByCredit`: `today`,
-`autoRenewsOn`, `coveredUntil`, `planName`, `intervalLabel`, `currency`,
-`renewalPrice`, `youPay`, `creditLeft`). There is nothing to pay: the
-subscription renews itself on `autoRenewsOn`. Tell the two apart with
-`isCoveredByCredit()`, not by status.
+- `Suqo\Model\CheckoutSession` (the API answers 201) — `publicId`, `expiresAt`,
+  `checkoutUrl`, and `reason` (`renewal`). Send the `checkoutUrl` to the buyer to
+  collect payment.
+- `Suqo\Model\RenewalCoveredByCredit` (the API answers 200) — when the
+  subscription's renewal credit pays the whole renewal, so no session is opened.
+  It has `code` (`covered_by_credit`, also `RenewalCoveredByCredit::CODE`), a
+  `detail` message and a `coveredByCredit` block (`Suqo\Model\CoveredByCredit`:
+  `today`, `autoRenewsOn`, `coveredUntil`, `planName`, `intervalLabel`,
+  `currency`, `renewalPrice`, `youPay`, `creditLeft`). There is nothing to pay:
+  the subscription renews itself on `autoRenewsOn`.
+
+The SDK picks the model from the body's `code`, never from the status.
+**Changed in 2.0.0:** `renew()` returned `CheckoutSession` only. Code that reads
+`checkoutUrl` straight off the result needs an `instanceof` check first.
 
 **Throws** `NotFoundError` on 404; `ValidationError` on 400 when the
 subscription is cancelled or archived, or is a paid one-time purchase — again a
 bare list of messages. Not retried.
 
 ```php
-$session = $suqo->subscriptions->renew('3fa85f64-5717-4562-b3fc-2c963f66afa6');
+use Suqo\Model\RenewalCoveredByCredit;
 
-if ($session->isCoveredByCredit()) {
-    echo 'nothing to pay; renews on ', $session->coveredByCredit?->autoRenewsOn, PHP_EOL;
+$result = $suqo->subscriptions->renew('3fa85f64-5717-4562-b3fc-2c963f66afa6');
+
+if ($result instanceof RenewalCoveredByCredit) {
+    echo 'nothing to pay; renews on ', $result->coveredByCredit?->autoRenewsOn, PHP_EOL;
 } else {
-    echo $session->checkoutUrl, PHP_EOL;
+    echo $result->checkoutUrl, PHP_EOL;   // a CheckoutSession: send the buyer here
 }
 ```
 

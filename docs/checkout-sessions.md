@@ -10,7 +10,8 @@ periods, or for lines you price yourself. It is the route to a payment that is
 not a subscription. A subscription's first payment comes from
 [`subscriptions->create()`](subscriptions.md#create), and its next from
 [`subscriptions->renew()`](subscriptions.md#renew) — both of which hand back a
-checkout URL of their own.
+checkout URL of their own (`renew()` returns a `RenewalCoveredByCredit` instead
+when renewal credit pays it all).
 
 ## `create`
 

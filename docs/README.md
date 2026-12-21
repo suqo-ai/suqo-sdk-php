@@ -48,7 +48,7 @@ Everything callable, in one table.
 | `$suqo->subscriptions->create(…)` | `CreateSubscriptionResponse` | [subscriptions](subscriptions.md#create) |
 | `$suqo->subscriptions->cancel(…)` | `MessageResponse` | [subscriptions](subscriptions.md#cancel) |
 | `$suqo->subscriptions->resume(…)` | `MessageResponse` | [subscriptions](subscriptions.md#resume) |
-| `$suqo->subscriptions->renew(…)` | `CheckoutSession` | [subscriptions](subscriptions.md#renew) |
+| `$suqo->subscriptions->renew(…)` | `CheckoutSession\|RenewalCoveredByCredit` | [subscriptions](subscriptions.md#renew) |
 | `$suqo->subscriptions->updateBillingCycle(…)` | `MessageResponse` | [subscriptions](subscriptions.md#updatebillingcycle) |
 | `$suqo->subscriptions->changePreview(…)` | `PlanChangeQuote` | [subscriptions](subscriptions.md#changepreview) |
 | `$suqo->subscriptions->change(…)` | `PlanChangeQuote` | [subscriptions](subscriptions.md#change) |
