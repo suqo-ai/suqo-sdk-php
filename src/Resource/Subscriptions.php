@@ -221,7 +221,7 @@ final class Subscriptions extends AbstractResource
      * (`amount` under 50, an inline field beside a `pbp_id`). 422 has no
      * dedicated mapping: it throws {@see \Suqo\Exception\SuqoError} with
      * `status` 422, the message from `detail`, and the field-keyed body in
-     * `getRawBody()`.
+     * `rawBody`.
      *
      * Pass `$params->withProrationMode(ProrationMode::NextBillingDate)` to
      * quote a change booked for the current expiry instead.
