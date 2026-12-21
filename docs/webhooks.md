@@ -200,8 +200,8 @@ An account may hold **one webhook per event**. The events are the cases of
 
 The `invoice.*` events cover fee invoices (see
 [fee-invoices.md](fee-invoices.md)): one issued, one paid, and a reminder for
-one still open. The API doesn't publish their bodies yet, so this page
-doesn't describe them.
+what is still owed. Swagger names them but documents no body; the bodies below
+come from the API's source and its sample deliveries.
 
 These carry bodies worth knowing:
 
@@ -234,6 +234,20 @@ These carry bodies worth knowing:
   `subscriptions->cancelScheduledChange()`, `invalid_target`,
   `subscription_ended` or `replaced_by_immediate_change`), `pbp_id` or
   `custom` (the target, as on `ScheduledPlanChange`) and `effective_date`.
+- **`invoice.issued`** and **`invoice.paid`** fire when a fee invoice is
+  issued or paid. The body has `invoice_id` (the `SQ-FI-…` number, as
+  `FeeInvoice::$number`), `issuer` (`suqo`, or the issuing parent's `usr_…`
+  id), `account_id` (who owes it), `period` (`YYYY-MM`), `mode`, `amount` and
+  `paid_amount` (decimal strings), `status` (`open` or `paid`) and `paid_at`
+  (ISO 8601 in UTC, or null while open; `FeeInvoice::$paidAt` reads in Nepal
+  time, +05:45). It goes to the account that owes the invoice and, for an
+  invoice on a sub-seller link, to that link's parent too.
+- **`invoice.reminder`** goes out with SUQO's fee reminder email (two days
+  before the month ends, on the day, and three and seven days after). Its body
+  has `account_id`, `period` (`YYYY-MM`), `days_from_month_end` (negative
+  before the month ends), `overdue` (true once past it), `amount_due` (a
+  decimal string) and `invoice_ids`. Only the account that owes the fees gets
+  it, and only for SUQO's live-mode invoices, so it never fires on the sandbox.
 
 ```php
 use Suqo\Model\WebhookEvent;
