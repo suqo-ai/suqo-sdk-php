@@ -133,7 +133,7 @@ properties and `toArray()`.
 | `PlanSwitch` | `oldPlan`, `newPlan` (`?PlanSwitchPlan`) |
 | `PlanSwitchPlan` | `pbpId`, `name`, `price` (`?int`, whole NPR), `intervalType`, `intervalCount` (`?int`) |
 | `CoveredByCredit` | `today`, `autoRenewsOn`, `coveredUntil`, `planName`, `intervalLabel`, `currency`, `renewalPrice`, `youPay`, `creditLeft` |
-| `CheckoutSessionDetail` | `publicId`, `lineItems` (`array`, as it arrived), `customerId`, `sellerDetails` (`?CheckoutSeller`), `returnUrl`, `expiresAt`, `completedAt`, `isExpired` (`?bool`) |
+| `CheckoutSessionDetail` | `publicId`, `lineItems` (`array`, as it arrived), `customerId`, `sellerDetails` (`?CheckoutSeller`), `returnUrl`, `expiresAt`, `completedAt`, `isExpired` (`?bool`), `reason`, `proration` (`?CheckoutSessionProration`), `planSwitch` (`?PlanSwitch`) |
 | `CheckoutSeller` | `id`, `phone`, `businessLogo`, `businessName` |
 | `WebhookEndpoint` | `id` (a `whk_…` public id), `event` (`WebhookEvent\|string\|null`), `endpointUrl`, `isActive` (`?bool`), `createdAt` |
 | `SigningSecret` | `signingSecret` (`string`, non-null) |

@@ -33,8 +33,9 @@ nullable, and the one new input is a new method on `PlanChangeParams`.
 - `Subscription::$scheduledChange` (`ScheduledPlanChange`, with
   `ScheduledPlanChangeCustom`) and `Subscription::$creditBalance`, the renewal
   credit.
-- `CheckoutSession`: `reason`, `proration` and `planSwitch` on every session
-  response.
+- `reason`, `proration` and `planSwitch` on every session response:
+  `CheckoutSession` (create and renew) and `CheckoutSessionDetail`
+  (`checkoutSessions->read()`).
 - `subscriptions->renew()` can now answer 200 with no session when account
   credit pays the whole renewal. The `CheckoutSession` then has
   `isCoveredByCredit()` true, `code`, `detail` and `coveredByCredit`

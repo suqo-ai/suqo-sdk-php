@@ -129,13 +129,16 @@ public function read(string $id, ?Cancellation $cancellation = null): CheckoutSe
 | Property | Type | Notes |
 | --- | --- | --- |
 | `publicId` | `?string` | `cks_…` |
-| `lineItems` | `array` | Kept exactly as it arrived — openapi describes no members. |
+| `lineItems` | `array` | Kept exactly as it arrived — openapi describes no members. A renewal's items can carry `credit_balance`, `credit_applied` and `payable_amount` (decimal strings) when renewal credit pays part of it. |
 | `customerId` | `?string` | Null when the buyer identifies by OTP. |
 | `sellerDetails` | `?CheckoutSeller` | `id`, `phone`, `businessLogo`, `businessName`. |
 | `returnUrl` | `?string` | Echoed back verbatim. |
 | `expiresAt` | `?string` | |
 | `completedAt` | `?string` | Null while the session is open. |
 | `isExpired` | `?bool` | openapi types it as a string; both spellings decode. |
+| `reason` | `?string` | Why the session was opened: `new`, `renewal`, `plan_change` or `billing_fee`. |
+| `proration` | `?CheckoutSessionProration` | The quote, on a `plan_change` session; null otherwise. |
+| `planSwitch` | `?PlanSwitch` | The old and new plan, on a `plan_change` session; null otherwise. |
 
 **Throws** `NotFoundError` on 404 — see below.
 
