@@ -537,8 +537,8 @@ enforced by `composer invariants`. Private constructor; constants and one method
 Path templates are interpolated by one static method each, with the id
 `rawurlencode`d — among them `Endpoints::subscriptionScheduledChange($id)`
 (`/api/v1/subscriptions/{id}/scheduled-change`, sent as a `DELETE`) and
-`Endpoints::subSellerCut($id)` (`/api/v1/sub-sellers/{id}/cut`, a `GET` or a
-`PUT`).
+`Endpoints::subSellerMdr($id)` (`/api/v1/sub-sellers/{id}/mdr`, a `GET` or a
+`PATCH`).
 
 ### `Endpoints::subscriptionCancel`
 

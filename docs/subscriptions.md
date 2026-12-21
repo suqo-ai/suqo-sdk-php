@@ -363,6 +363,9 @@ if ($session->isCoveredByCredit()) {
 }
 ```
 
+**Throws** `NotFoundError` (404) for a subscription that isn't yours or was
+deleted.
+
 See [checkout-sessions.md](checkout-sessions.md) for the session's own
 operations, including reading one back while it is open.
 

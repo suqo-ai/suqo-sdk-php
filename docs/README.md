@@ -18,7 +18,7 @@ Everything is namespaced under `Suqo\`, PSR-4 from `src/`.
 | [payouts.md](payouts.md) | `Resource\Payouts` — `list`, `autoPaging`, `create`, `read` |
 | [bank-accounts.md](bank-accounts.md) | `Resource\BankAccounts` — `list`, `create`, `read`, `update`, `delete`, `sendOtp` |
 | [byop.md](byop.md) | `Resource\Byop` — `paymentMethods`, `updateCredentials`, `updateFee` |
-| [sub-sellers.md](sub-sellers.md) | `Resource\SubSellers` — `list`, `autoPaging`, `register`, `requestConsent`, `verifyConsent`, `resubmitKyc`, `retrieveCut`, `updateCut` |
+| [sub-sellers.md](sub-sellers.md) | `Resource\SubSellers` — `list`, `autoPaging`, `register`, `requestConsent`, `verifyConsent`, `resubmitKyc`, `retrieveMdr`, `updateMdr` |
 | [notification-settings.md](notification-settings.md) | `Resource\NotificationSettings` — `retrieve`, `update` |
 | [account.md](account.md) | `Resource\AccountDetails` — `retrieve` |
 | [fee-invoices.md](fee-invoices.md) | `Resource\FeeInvoices` — `list`, `autoPaging` |
@@ -79,8 +79,8 @@ Everything callable, in one table.
 | `$suqo->subSellers->requestConsent(…)` | `SubSellerConsent` | [sub-sellers](sub-sellers.md#requestconsent) |
 | `$suqo->subSellers->verifyConsent(…)` | `SubSeller` | [sub-sellers](sub-sellers.md#verifyconsent) |
 | `$suqo->subSellers->resubmitKyc(…)` | `SubSeller` | [sub-sellers](sub-sellers.md#resubmitkyc) |
-| `$suqo->subSellers->retrieveCut(…)` | `SubSellerCut` | [sub-sellers](sub-sellers.md#retrievecut) |
-| `$suqo->subSellers->updateCut(…)` | `SubSellerCut` | [sub-sellers](sub-sellers.md#updatecut) |
+| `$suqo->subSellers->retrieveMdr(…)` | `SubSellerMdr` | [sub-sellers](sub-sellers.md#retrievemdr) |
+| `$suqo->subSellers->updateMdr(…)` | `SubSellerMdr` | [sub-sellers](sub-sellers.md#updatemdr) |
 | `$suqo->notificationSettings->retrieve(…)` | `NotificationSettings` | [notification-settings](notification-settings.md#retrieve) |
 | `$suqo->notificationSettings->update(…)` | `NotificationSettings` | [notification-settings](notification-settings.md#update) |
 | `$suqo->accountDetails->retrieve(…)` | `Account` | [account](account.md#retrieve) |

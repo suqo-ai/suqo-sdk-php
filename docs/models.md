@@ -140,7 +140,7 @@ properties and `toArray()`.
 | `PlanChangeQuote` | `type`, `basis`, `currentDailyRate`, `newDailyRate`, `remainingDays` / `amountDue` / `daysAdded` (`?int`), `newExpiryDate`, `checkoutSessionId`, `checkoutUrl`, `currentPlan` / `newPlan` (`?PlanSwitchPlan`), `creditAdded`, `effectiveDate`, `prorationMode`, `renewalAmount` (`?int`), `reason`, `proration` (`?CheckoutSessionProration`), `planSwitch` (`?PlanSwitch`) |
 | `SubSeller` | `id` (a `usr_…` public id), `email`, `legalBusinessName`, `kyc` (`?SubSellerKyc`), `createdAt` |
 | `SubSellerKyc` | `status`, `rejectionReason` (plain text, only while `KYC_RE_VERIFICATION`), `resubmittedAt`, `verifiedAt` |
-| `SubSellerCut` | `cutType` (`percent` or `fixed`), `cutValue` (decimal string); both `null` when no cut is set |
+| `SubSellerMdr` | `mdrType` (`percent` or `fixed`), `mdrValue` (decimal string); both `null` when no MDR is set |
 | `Account` | `id` (a `usr_…` public id), `email`, `legalBusinessName`, `kyc` (`?SubSellerKyc`), `createdAt`, `phone`, `contactPersonName`, `businessAddress`, `taxDocumentType`, `number`, `businessLogo` (a URL), `registrationDocument` (`?KycDocumentLink`) |
 | `KycDocumentLink` | `url` (signed, expires), `contentType`, `fileName` |
 | `FeeInvoice` | `number`, `issuer` (a `usr_…` id, or `suqo`), `payer` (a `usr_…` id), `period` (`Y-m-d`), `mode` (`live` or `test`), `amount`, `paidAmount`, `paidAt`, `status` (`open` or `paid`) |
@@ -517,17 +517,18 @@ $params->withProrationMode(ProrationMode|string $mode);
 (`next_billing_date`). `ProrationMode::parse()` behaves like
 `IntervalType::parse()`. Left unset, no `proration_mode` is sent.
 
-### `SubSellerCutParams`
+### `UpdateSubSellerMdrParams`
 
-The body of `subSellers->updateCut()`. A `PUT`, so both fields are always sent:
+The body of `subSellers->updateMdr()`. A `PATCH`, so only what you set is sent
+(null leaves a field as it is); the saved MDR has both fields set or both null:
 
 ```php
-new SubSellerCutParams(
-    ?string $cutType,    // percent or fixed — must match the sub-seller's SUQO fee type
-    ?string $cutValue,   // decimal string; a percent cut is at most 100
+new UpdateSubSellerMdrParams(
+    ?string $mdrType = null,    // percent or fixed — must match the sub-seller's SUQO fee type
+    ?string $mdrValue = null,   // decimal string, 0 or more; a percent is at most 100
     array $extra = [],
 );
-SubSellerCutParams::clear();   // both null: no cut
+UpdateSubSellerMdrParams::clear();   // sends both as null: no MDR
 ```
 
 ### `BankAccountParams`

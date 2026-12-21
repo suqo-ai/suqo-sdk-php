@@ -10,7 +10,7 @@ subscriptions and other records it created while acting for that business.
 Eight operations: [`list`](#list), [`autoPaging`](#autopaging),
 [`register`](#register), [`requestConsent`](#requestconsent),
 [`verifyConsent`](#verifyconsent), [`resubmitKyc`](#resubmitkyc),
-[`retrieveCut`](#retrievecut) and [`updateCut`](#updatecut). To act as a
+[`retrieveMdr`](#retrievemdr) and [`updateMdr`](#updatemdr). To act as a
 sub-seller once you have its `id`, see
 [`SuqoClient::withAccount()`](client.md#withaccount).
 
@@ -28,8 +28,8 @@ Every operation has a subcommand in the example:
 | [`requestConsent`](#requestconsent) | `php examples/manage_sub_sellers.php consent <email>` |
 | [`verifyConsent`](#verifyconsent) | `php examples/manage_sub_sellers.php verify <consent_id> <code>` |
 | [`resubmitKyc`](#resubmitkyc) | `php examples/manage_sub_sellers.php resubmit-kyc <usr_id> <document>` |
-| [`retrieveCut`](#retrievecut) | `php examples/manage_sub_sellers.php cut <usr_id>` |
-| [`updateCut`](#updatecut) | `php examples/manage_sub_sellers.php set-cut <usr_id> <percent\|fixed> <value>`, or `clear-cut <usr_id>` |
+| [`retrieveMdr`](#retrievemdr) | `php examples/manage_sub_sellers.php mdr <usr_id>` |
+| [`updateMdr`](#updatemdr) | `php examples/manage_sub_sellers.php set-mdr <usr_id> [<percent\|fixed>] <value>`, or `clear-mdr <usr_id>` |
 | acting as one ([`withAccount`](client.md#withaccount)) | `php examples/manage_sub_sellers.php act <usr_id>` |
 
 ## The record
@@ -232,69 +232,77 @@ $sub = $suqo->subSellers->resubmitKyc('usr_8c1d2e3f4', new ResubmitSubSellerKycP
 - `NotFoundError` (404) when the id isn't one of your active sub-sellers.
 - `RateLimitError` (429) past the shared registration limit.
 
-## `retrieveCut`
+## `retrieveMdr`
 
 ```php
-public function retrieveCut(string $subSellerId, ?Cancellation $cancellation = null): SubSellerCut
+public function retrieveMdr(string $subSellerId, ?Cancellation $cancellation = null): SubSellerMdr
 ```
 
-`GET /api/v1/sub-sellers/{id}/cut/` — your cut on one sub-seller's BYOP
-payments.
+`GET /api/v1/sub-sellers/{user_public_id}/mdr/` — your MDR (merchant discount
+rate) on one sub-seller's BYOP payments: what you charge it on top of SUQO's
+fee, invoiced to it monthly (see [fee invoices](fee-invoices.md)).
 
 | Parameter | Type | Default | Notes |
 | --- | --- | --- | --- |
 | `subSellerId` | `string` | — | The sub-seller's `usr_…` id. Escaped into the path. |
 | `cancellation` | `?Cancellation` | `null` | |
 
-**Returns** `Suqo\Model\SubSellerCut` — `cutType` (`percent` or `fixed`, in
-NPR) and `cutValue` (a decimal string). Both are `null` when no cut is set.
+**Returns** `Suqo\Model\SubSellerMdr` — `mdrType` (`percent`, or `fixed` in
+NPR per payment) and `mdrValue` (a decimal string). Both are `null` when no MDR
+is set, and then you get nothing on that sub-seller's payments.
 
 **Throws** `NotFoundError` on 404 — a business you don't act for, or one that
 is deactivated. `KycRequiredError` on 403 while your own KYC isn't verified.
 `SuqoConfigError` before any request on a `withAccount()` client.
 
 ```php
-$cut = $suqo->subSellers->retrieveCut('usr_8c1d2e3f4');
+$mdr = $suqo->subSellers->retrieveMdr('usr_8c1d2e3f4');
 
-echo $cut->cutType === null ? 'no cut' : "{$cut->cutType} {$cut->cutValue}", PHP_EOL;
+echo $mdr->mdrType === null ? 'no MDR' : "{$mdr->mdrType} {$mdr->mdrValue}", PHP_EOL;
 ```
 
-## `updateCut`
+## `updateMdr`
 
 ```php
-public function updateCut(
+public function updateMdr(
     string $subSellerId,
-    SubSellerCutParams $params,
+    UpdateSubSellerMdrParams $params,
     ?Cancellation $cancellation = null,
-): SubSellerCut
+): SubSellerMdr
 ```
 
-`PUT /api/v1/sub-sellers/{id}/cut/` — set, change or clear your cut. A `PUT`:
-both fields are always sent.
+`PATCH /api/v1/sub-sellers/{user_public_id}/mdr/` — set, change or clear your
+MDR. A partial update: only the fields you set are sent.
 
 | Parameter | Type | Default | Notes |
 | --- | --- | --- | --- |
 | `subSellerId` | `string` | — | The sub-seller's `usr_…` id. |
-| `params` | `SubSellerCutParams` | — | `new SubSellerCutParams($cutType, $cutValue)`, or `SubSellerCutParams::clear()`. |
+| `params` | `UpdateSubSellerMdrParams` | — | `new UpdateSubSellerMdrParams(mdrType: …, mdrValue: …)`, either or both, or `UpdateSubSellerMdrParams::clear()`. |
 | `cancellation` | `?Cancellation` | `null` | |
 
-The rules, all checked by the API:
+The rules, all checked by the API on the MDR as it would be saved:
 
-- `cutType` must match the SUQO fee type on that sub-seller (`percent` or
+- `mdrType` must match the SUQO fee type on that sub-seller (`percent` or
   `fixed`).
-- Type and value are set together, with a value of 0 or more, or both `null`.
+- Type and value are both set, with a value of 0 or more, or both `null`. So
+  setting an MDR from nothing needs both fields; changing only the value of one
+  already set needs just `mdrValue`.
 - A `percent` value is at most 100.
 
-**Returns** the `SubSellerCut` as saved.
+A change applies to later payments; fees already recorded keep their MDR.
 
-**Throws** `ValidationError` on 400 — keyed on `cut_type` for a type that
-doesn't match, or under `non_field_errors` for the pair and 100% rules. Errors
-are otherwise as on [`retrieveCut`](#retrievecut). A write, so it is not
-retried.
+**Returns** the `SubSellerMdr` as saved.
+
+**Throws** `SuqoConfigError` before any request when `params` sets nothing.
+`ValidationError` on 400 — keyed on `mdr_type` for a type that doesn't match or
+`mdr_value` for a negative value, or under `non_field_errors` for the pair and
+100% rules. Errors are otherwise as on [`retrieveMdr`](#retrievemdr). A write,
+so it is not retried.
 
 ```php
-use Suqo\Params\SubSellerCutParams;
+use Suqo\Params\UpdateSubSellerMdrParams;
 
-$suqo->subSellers->updateCut('usr_8c1d2e3f4', new SubSellerCutParams('percent', '2.50'));
-$suqo->subSellers->updateCut('usr_8c1d2e3f4', SubSellerCutParams::clear());
+$suqo->subSellers->updateMdr('usr_8c1d2e3f4', new UpdateSubSellerMdrParams(mdrType: 'percent', mdrValue: '2.50'));
+$suqo->subSellers->updateMdr('usr_8c1d2e3f4', new UpdateSubSellerMdrParams(mdrValue: '3.00')); // type unchanged
+$suqo->subSellers->updateMdr('usr_8c1d2e3f4', UpdateSubSellerMdrParams::clear());
 ```

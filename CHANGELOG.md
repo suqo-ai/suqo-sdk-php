@@ -9,7 +9,7 @@ project follows [Semantic Versioning](https://semver.org/) as described in
 ## [Unreleased]
 
 Additive — a **MINOR** change under [VERSIONING.md](VERSIONING.md). Catch-up
-sync with be-suqo `main` at `ad11e84` (#1724, #1725, #1734). No existing class,
+sync with be-suqo `main` at `c6114be` (#1724, #1725, #1734, #1736, #1738, #1740). No existing class,
 method, property type or exception parent moves. New model properties are
 nullable, and the one new input is a new method on `PlanChangeParams`.
 
@@ -35,10 +35,11 @@ nullable, and the one new input is a new method on `PlanChangeParams`.
   credit pays the whole renewal. The `CheckoutSession` then has
   `isCoveredByCredit()` true, `code`, `detail` and `coveredByCredit`
   (`CoveredByCredit`), and a null `checkoutUrl`.
-- `$suqo->subSellers->retrieveCut($subSellerId)` and
-  `->updateCut($subSellerId, $params)`: `GET`/`PUT /sub-sellers/{id}/cut/`, your
-  cut on a sub-seller's BYOP payments. Adds `SubSellerCut` and
-  `SubSellerCutParams`.
+- `$suqo->subSellers->retrieveMdr($subSellerId)` and
+  `->updateMdr($subSellerId, $params)`: `GET`/`PATCH
+  /sub-sellers/{user_public_id}/mdr/`, your MDR (merchant discount rate) on a
+  sub-seller's BYOP payments. `updateMdr()` is a partial update. Adds
+  `SubSellerMdr` and `UpdateSubSellerMdrParams`.
 - `$suqo->accountDetails->retrieve()`: `GET /account/`, the account a client
   runs as with its registration details. Adds `Account` and `KycDocumentLink`.
 - `$suqo->feeInvoices`, `list` and `autoPaging`: `GET /fee-invoices/`. Adds
@@ -48,8 +49,8 @@ nullable, and the one new input is a new method on `PlanChangeParams`.
   `InvoiceReminder`.
 - Examples: `show_account.php` and `list_fee_invoices.php`, new subcommands in
   `manage_sub_sellers.php`, and `manage_subscription.php` split into one
-  subcommand per route. The playground gains Account and Fee invoices pages, a
-  cut form, a proration mode and a scheduled-change panel.
+  subcommand per route. The playground gains Account and Fee invoices pages, an
+  MDR form, a proration mode and a scheduled-change panel.
 
 ### Changed
 
@@ -60,6 +61,8 @@ nullable, and the one new input is a new method on `PlanChangeParams`.
   plan change is scheduled.
 - On sandbox a submitted KYC now reads `KYC_VERIFIED` straight away, with
   `verifiedAt` null.
+- `subscriptions->renew()` on a deleted subscription now throws
+  `NotFoundError` (404); the API used to fail with a 500.
 
 ### Not yet exposed
 
