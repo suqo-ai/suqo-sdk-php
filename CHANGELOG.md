@@ -8,6 +8,10 @@ project follows [Semantic Versioning](https://semver.org/) as described in
 
 ## [Unreleased]
 
+_Nothing yet._
+
+## [2.0.0] - 2026-12-21
+
 A **MAJOR** change under [VERSIONING.md](VERSIONING.md), with two breaking
 changes (see Changed): `BankAccount::$id` changes type, because the API stopped
 sending integer ids and 1.3.x bank-account calls no longer reach an account;
