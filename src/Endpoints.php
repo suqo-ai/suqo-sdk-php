@@ -100,8 +100,8 @@ final class Endpoints
     /** @var string Template; interpolate via {@see self::subSellerKyc()}. */
     private const SUB_SELLER_KYC = '/api/v1/sub-sellers/{id}/kyc';
 
-    /** @var string Template; interpolate via {@see self::subSellerCut()}. */
-    private const SUB_SELLER_CUT = '/api/v1/sub-sellers/{id}/cut';
+    /** @var string Template; interpolate via {@see self::subSellerMdr()}. */
+    private const SUB_SELLER_MDR = '/api/v1/sub-sellers/{id}/mdr';
 
     /** @var string Template; interpolate via {@see self::subSellerConsentVerify()}. */
     private const SUB_SELLER_CONSENT_VERIFY = '/api/v1/sub-sellers/consent/{id}/verify';
@@ -186,9 +186,9 @@ final class Endpoints
         return self::interpolate(self::SUB_SELLER_KYC, $id);
     }
 
-    public static function subSellerCut(string $id): string
+    public static function subSellerMdr(string $id): string
     {
-        return self::interpolate(self::SUB_SELLER_CUT, $id);
+        return self::interpolate(self::SUB_SELLER_MDR, $id);
     }
 
     public static function subSellerConsentVerify(string $consentId): string

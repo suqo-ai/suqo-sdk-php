@@ -11,12 +11,12 @@ use Suqo\Exception\SuqoConfigError;
 use Suqo\Model\Page;
 use Suqo\Model\SubSeller;
 use Suqo\Model\SubSellerConsent;
-use Suqo\Model\SubSellerCut;
+use Suqo\Model\SubSellerMdr;
 use Suqo\Model\SubSellerRegistration;
 use Suqo\Pagination;
 use Suqo\Params\RegisterSubSellerParams;
 use Suqo\Params\ResubmitSubSellerKycParams;
-use Suqo\Params\SubSellerCutParams;
+use Suqo\Params\UpdateSubSellerMdrParams;
 use Suqo\Params\VerifySubSellerConsentParams;
 
 /**
@@ -186,14 +186,8 @@ final class SubSellers extends AbstractResource
     }
 
     /**
-     * These calls manage the key's own sub-sellers, which the API refuses under
-     * the Suqo-Account header. Failing here names the fix instead of a 403.
-     *
-     * @throws SuqoConfigError
-     */
-    /**
-     * GET sub-sellers/{id}/cut — your cut on one sub-seller's BYOP payments.
-     * Both fields are null when no cut is set.
+     * GET sub-sellers/{user_public_id}/mdr — your MDR (merchant discount rate)
+     * on one sub-seller's BYOP payments. Both fields are null when no MDR is set.
      *
      * Needs a verified KYC on your account. A sub-seller you don't act for,
      * or one that is deactivated, throws {@see \Suqo\Exception\NotFoundError}.
@@ -202,53 +196,66 @@ final class SubSellers extends AbstractResource
      *
      * @throws \Suqo\Exception\SuqoError
      */
-    public function retrieveCut(string $subSellerId, ?Cancellation $cancellation = null): SubSellerCut
+    public function retrieveMdr(string $subSellerId, ?Cancellation $cancellation = null): SubSellerMdr
     {
-        $this->assertOwnAccount('retrieveCut');
+        $this->assertOwnAccount('retrieveMdr');
 
         $response = $this->transport->request(
             'GET',
-            Endpoints::subSellerCut($subSellerId),
+            Endpoints::subSellerMdr($subSellerId),
             null,
             [],
             $cancellation,
         );
 
-        return SubSellerCut::fromWire($response->object());
+        return SubSellerMdr::fromWire($response->object());
     }
 
     /**
-     * PUT sub-sellers/{id}/cut — set, change or clear your cut on one
-     * sub-seller's BYOP payments.
+     * PATCH sub-sellers/{user_public_id}/mdr — set, change or clear your MDR
+     * on one sub-seller's BYOP payments. Only the fields you set are sent.
      *
-     * The cut type must match the SUQO fee type on that sub-seller, a percent
-     * cut is at most 100, and type and value are set together or both null
-     * ({@see SubSellerCutParams::clear()}). A refusal throws
-     * {@see \Suqo\Exception\ValidationError}, keyed on the field, or under
-     * `non_field_errors` for the pair rules.
+     * The type must match the SUQO fee type on that sub-seller, a percent is at
+     * most 100, and the saved MDR has both fields set or both null
+     * ({@see UpdateSubSellerMdrParams::clear()}). A refusal throws
+     * {@see \Suqo\Exception\ValidationError}: keyed on `mdr_type` or
+     * `mdr_value`, or under `non_field_errors` for the pair and 100% rules.
+     * A change applies to later payments only.
      *
      * @param string $subSellerId The sub-seller's `usr_…` id.
      *
+     * @throws SuqoConfigError When $params sets nothing, before any request.
      * @throws \Suqo\Exception\SuqoError
      */
-    public function updateCut(
+    public function updateMdr(
         string $subSellerId,
-        SubSellerCutParams $params,
+        UpdateSubSellerMdrParams $params,
         ?Cancellation $cancellation = null,
-    ): SubSellerCut {
-        $this->assertOwnAccount('updateCut');
+    ): SubSellerMdr {
+        $this->assertOwnAccount('updateMdr');
+
+        $body = $params->toWire();
+        if ($body === []) {
+            throw new SuqoConfigError('subSellers->updateMdr() needs mdrType, mdrValue or both.');
+        }
 
         $response = $this->transport->request(
-            'PUT',
-            Endpoints::subSellerCut($subSellerId),
-            $params->toWire(),
+            'PATCH',
+            Endpoints::subSellerMdr($subSellerId),
+            $body,
             [],
             $cancellation,
         );
 
-        return SubSellerCut::fromWire($response->object());
+        return SubSellerMdr::fromWire($response->object());
     }
 
+    /**
+     * These calls manage the key's own sub-sellers, which the API refuses under
+     * the Suqo-Account header. Failing here names the fix instead of a 403.
+     *
+     * @throws SuqoConfigError
+     */
     private function assertOwnAccount(string $method): void
     {
         if ($this->transport->account() !== null) {
