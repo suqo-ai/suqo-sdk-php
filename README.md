@@ -527,7 +527,7 @@ $account = $suqo->bankAccounts->update($account->id, new BankAccountUpdateParams
 echo $account->accountNumberMasked, ' verified ', $account->verifiedAt, PHP_EOL;
 ```
 
-`id` is an integer. `list()` is unpaginated — a bare array. Editing or deleting
+`id` is a `bnkac_…` string (an integer before 1.4.0). `list()` is unpaginated — a bare array. Editing or deleting
 is refused while a payout to the account is pending.
 
 ## BYOP

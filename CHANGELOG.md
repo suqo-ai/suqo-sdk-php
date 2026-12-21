@@ -8,8 +8,12 @@ project follows [Semantic Versioning](https://semver.org/) as described in
 
 ## [Unreleased]
 
-Additive — a **MINOR** change under [VERSIONING.md](VERSIONING.md). Catch-up
-sync with be-suqo `main` at `c6114be` (#1724, #1725, #1734, #1736, #1738, #1740). No existing class,
+A **MINOR** change under [VERSIONING.md](VERSIONING.md), with one exception
+decided by the maintainers: `BankAccount::$id` changes type (see Changed),
+which VERSIONING.md would count as breaking. It ships in this minor, as in the
+TypeScript SDK, because the API already stopped sending integer ids, so 1.3.x
+bank-account calls no longer reach an account. Catch-up sync with be-suqo
+`main` at `c6114be` (#1724, #1725, #1734, #1736, #1738, #1740). No other class,
 method, property type or exception parent moves. New model properties are
 nullable, and the one new input is a new method on `PlanChangeParams`.
 
@@ -46,7 +50,7 @@ nullable, and the one new input is a new method on `PlanChangeParams`.
   `FeeInvoice`. Throws `SuqoConfigError` on a `withAccount()` client.
 - Five webhook events in `WebhookEvent`: `SubscriptionPlanChanged`,
   `SubscriptionScheduledChangeCancelled`, `InvoiceIssued`, `InvoicePaid` and
-  `InvoiceReminder`.
+  `InvoiceReminder`. `docs/webhooks.md` describes all five bodies.
 - Examples: `show_account.php` and `list_fee_invoices.php`, new subcommands in
   `manage_sub_sellers.php`, and `manage_subscription.php` split into one
   subcommand per route. The playground gains Account and Fee invoices pages, an
@@ -54,6 +58,13 @@ nullable, and the one new input is a new method on `PlanChangeParams`.
 
 ### Changed
 
+- Bank accounts are addressed by public id. `BankAccount::$id` is now a
+  `?string` holding the `bnkac_…` id (it was `?int`), and
+  `bankAccounts->read()`, `update()`, `delete()` and `sendOtp()` and
+  `Endpoints::bankAccountRead()`/`bankAccountSendOtp()` take `int|string`.
+  Passing an `int` is deprecated: it still compiles, but the API no longer
+  knows integer ids. Code that stored or compared `$id` as an int needs to
+  store the string.
 - The API now answers field errors on `changePreview()` and `change()` with 422
   instead of 400, so they surface as a `SuqoError` with `status` 422 (concretely
   `ServerError`) rather than a `ValidationError`. The field-keyed body is in
@@ -63,17 +74,6 @@ nullable, and the one new input is a new method on `PlanChangeParams`.
   `verifiedAt` null.
 - `subscriptions->renew()` on a deleted subscription now throws
   `NotFoundError` (404); the API used to fail with a 500.
-
-### Not yet exposed
-
-- Bank accounts by public id. The API now returns a bank account's `id` as a
-  `bnkac_…` string and takes it in the path. `BankAccount::$id` is typed
-  `?int` and `bankAccounts->read()`, `update()`, `delete()` and `sendOtp()`
-  take `int`, so `$id` now reads `null` and those four calls can't reach an
-  account. Widening the type is breaking under VERSIONING.md, so this waits
-  for a human decision.
-- The bodies of the `invoice.*` webhook events, which the API doesn't publish
-  yet.
 
 ## [1.3.0] - 2026-12-11
 
