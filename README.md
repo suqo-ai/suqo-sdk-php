@@ -680,11 +680,11 @@ Fourteen runnable scripts in [examples/](examples/). Each takes the key from
 | [list_products.php](examples/list_products.php)             | Walks the catalogue and prints each plan's billing periods. **Run this first** — it is where `pbpId` comes from. |
 | [create_subscription.php](examples/create_subscription.php) | Creates a subscription from a `pbpId` and prints the `checkoutUrl` to send the buyer to.                         |
 | [list_customers.php](examples/list_customers.php)           | Auto-pages the customer records, then reads one back by its public id.                                           |
-| [webhook_handler.php](examples/webhook_handler.php)         | A complete endpoint: verify the signature against the raw bytes, then acknowledge.                               |
+| [webhook_handler.php](examples/webhook_handler.php) | A complete endpoint: verify the signature against the raw bytes, dispatch on `event` (plan changes, the `invoice.*` events, KYC), then acknowledge. |
 | [checkout_session.php](examples/checkout_session.php)       | Opens a checkout session from a `pbpId` plus an inline line, prints the pay URL, reads it back.                   |
 | [manage_subscription.php](examples/manage_subscription.php) | One subcommand per route on one subscription: `read` (recurring or one-time, credit, scheduled change), `cancel`, `resume`, `renew`, `preview`, `change` (optionally `next` billing date) and `cancel-scheduled-change`. |
 | [manage_webhooks.php](examples/manage_webhooks.php)         | Reads the signing secret, registers an endpoint for any event (optional 2nd argument), sends a test delivery, pauses it, deletes it. |
-| [manage_bank_account.php](examples/manage_bank_account.php) | Adds a bank account and emails its code, or verifies it with the code you pass.                                 |
+| [manage_bank_account.php](examples/manage_bank_account.php) | One subcommand per bank-account route: `list`, `add`, `read`, `send-otp`, `verify` (with the emailed code) and `delete`, each taking the `bnkac_…` id. |
 | [request_payout.php](examples/request_payout.php)           | Requests a payout, reports why when it is refused, and lists past payouts.                                       |
 | [manage_byop.php](examples/manage_byop.php)                 | Lists payment methods with their BYOP state, and sets a processing fee on one.                                   |
 | [manage_sub_sellers.php](examples/manage_sub_sellers.php)   | One subcommand per sub-seller route: `list`, `register` (with its KYC document), `consent`, `verify`, `resubmit-kyc`, `act` to act as one, and `mdr` / `set-mdr` / `clear-mdr` for your MDR on its payments. |
@@ -706,6 +706,8 @@ SUQO_API_KEY=su_test_key_… php examples/manage_subscription.php change 3fa85f6
 SUQO_API_KEY=su_test_key_… php examples/manage_sub_sellers.php set-mdr usr_8c1d2e3f4 percent 2.50
 SUQO_API_KEY=su_test_key_… php examples/show_account.php usr_8c1d2e3f4
 SUQO_API_KEY=su_test_key_… php examples/list_fee_invoices.php open
+SUQO_API_KEY=su_test_key_… php examples/manage_bank_account.php verify bnkac_7Kq2mX9pL4 123456
+SUQO_WEBHOOK_SECRET=whsec_… php -S 127.0.0.1:8000 examples/webhook_handler.php
 ```
 
 ## Playground

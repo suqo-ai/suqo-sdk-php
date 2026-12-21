@@ -52,8 +52,10 @@ nullable, and the one new input is a new method on `PlanChangeParams`.
   `SubscriptionScheduledChangeCancelled`, `InvoiceIssued`, `InvoicePaid` and
   `InvoiceReminder`. `docs/webhooks.md` describes all five bodies.
 - Examples: `show_account.php` and `list_fee_invoices.php`, new subcommands in
-  `manage_sub_sellers.php`, and `manage_subscription.php` split into one
-  subcommand per route. The playground gains Account and Fee invoices pages, an
+  `manage_sub_sellers.php`, and `manage_subscription.php` and
+  `manage_bank_account.php` split into one subcommand per route (bank accounts
+  by `bnkac_…` id). `webhook_handler.php` now dispatches the plan-change,
+  `invoice.*` and KYC events. The playground gains Account and Fee invoices pages, an
   MDR form, a proration mode and a scheduled-change panel.
 
 ### Changed

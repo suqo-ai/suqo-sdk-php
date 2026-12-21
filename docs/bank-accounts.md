@@ -12,6 +12,18 @@ it. A payout needs a verified account.
 Six operations: [`list`](#list), [`create`](#create), [`read`](#read),
 [`update`](#update), [`delete`](#delete) and [`sendOtp`](#sendotp).
 
+Every operation has a subcommand in the example. Ids are the `bnkac_…` strings
+`list` and `add` print:
+
+| Operation | Run it |
+| --- | --- |
+| [`list`](#list) | `php examples/manage_bank_account.php list` |
+| [`create`](#create) | `php examples/manage_bank_account.php add "<bank>" "<name>" <number> "<branch>"` |
+| [`read`](#read) | `php examples/manage_bank_account.php read <bnkac_id>` |
+| [`sendOtp`](#sendotp) | `php examples/manage_bank_account.php send-otp <bnkac_id>` |
+| [`update`](#update) | `php examples/manage_bank_account.php verify <bnkac_id> <code> [<branch>]` |
+| [`delete`](#delete) | `php examples/manage_bank_account.php delete <bnkac_id>` |
+
 ## The record
 
 `Suqo\Model\BankAccount` — `id` (`?string`), `bankName`, `accountName`, `branch`,

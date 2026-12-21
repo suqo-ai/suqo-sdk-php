@@ -181,7 +181,10 @@ $event = json_decode($raw, true);
 http_response_code(200);
 ```
 
-See also [examples/webhook_handler.php](../examples/webhook_handler.php).
+See also [examples/webhook_handler.php](../examples/webhook_handler.php), which
+also dispatches on `WebhookEvent::parse($event['event'])` for the plan-change,
+`invoice.*` and KYC events. Serve it with
+`SUQO_WEBHOOK_SECRET=whsec_… php -S 127.0.0.1:8000 examples/webhook_handler.php`.
 
 ## Managing webhooks
 
