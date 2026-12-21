@@ -66,11 +66,13 @@ final class BankAccounts extends AbstractResource
     /**
      * GET one bank account.
      *
-     * @param int $id The integer `id` from a list or create.
+     * @param int|string $id The `bnkac_…` `id` from a list or create. An int
+     *                       is deprecated: it is kept so pre-1.4.0 code still
+     *                       runs, but the API no longer knows integer ids.
      *
      * @throws \Suqo\Exception\SuqoError
      */
-    public function read(int $id, ?Cancellation $cancellation = null): BankAccount
+    public function read(int|string $id, ?Cancellation $cancellation = null): BankAccount
     {
         $response = $this->transport->request(
             'GET',
@@ -90,10 +92,12 @@ final class BankAccounts extends AbstractResource
      * Every edit needs a fresh code and leaves the account verified. Refused
      * while a payout to this account is pending.
      *
+     * @param int|string $id The `bnkac_…` id; an int is deprecated.
+     *
      * @throws \Suqo\Exception\SuqoError
      */
     public function update(
-        int $id,
+        int|string $id,
         BankAccountUpdateParams $params,
         ?Cancellation $cancellation = null,
     ): BankAccount {
@@ -113,9 +117,11 @@ final class BankAccounts extends AbstractResource
      *
      * Answers 204 with no body, so there is nothing to return.
      *
+     * @param int|string $id The `bnkac_…` id; an int is deprecated.
+     *
      * @throws \Suqo\Exception\SuqoError
      */
-    public function delete(int $id, ?Cancellation $cancellation = null): void
+    public function delete(int|string $id, ?Cancellation $cancellation = null): void
     {
         $this->transport->request(
             'DELETE',
@@ -131,9 +137,11 @@ final class BankAccounts extends AbstractResource
      * account's verified company or login email (not to the caller). Sending
      * again replaces the previous code. Takes no body.
      *
+     * @param int|string $id The `bnkac_…` id; an int is deprecated.
+     *
      * @throws \Suqo\Exception\SuqoError
      */
-    public function sendOtp(int $id, ?Cancellation $cancellation = null): DetailResponse
+    public function sendOtp(int|string $id, ?Cancellation $cancellation = null): DetailResponse
     {
         $response = $this->transport->request(
             'POST',

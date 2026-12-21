@@ -161,12 +161,14 @@ final class Endpoints
         return self::interpolate(self::PAYOUT_READ, $id);
     }
 
-    public static function bankAccountRead(int $id): string
+    /** @param int|string $id The `bnkac_…` id; an int is deprecated (pre-1.4.0 ids). */
+    public static function bankAccountRead(int|string $id): string
     {
         return self::interpolate(self::BANK_ACCOUNT_READ, (string) $id);
     }
 
-    public static function bankAccountSendOtp(int $id): string
+    /** @param int|string $id The `bnkac_…` id; an int is deprecated (pre-1.4.0 ids). */
+    public static function bankAccountSendOtp(int|string $id): string
     {
         return self::interpolate(self::BANK_ACCOUNT_SEND_OTP, (string) $id);
     }
