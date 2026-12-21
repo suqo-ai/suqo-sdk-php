@@ -35,6 +35,7 @@ use Suqo\Exception\SuqoError;
 use Suqo\Exception\ValidationError;
 use Suqo\IntervalType;
 use Suqo\Model\PlanChangeQuote;
+use Suqo\Model\RenewalCoveredByCredit;
 use Suqo\Model\SubscriptionStatus;
 use Suqo\Params\PlanChangeParams;
 use Suqo\ProrationMode;
@@ -152,11 +153,11 @@ try {
             break;
 
         case 'renew':
-            // A fresh checkout session on the same customer and billing period,
-            // so nothing is resubmitted.
+            // Usually a fresh checkout session on the same customer and billing
+            // period, so nothing is resubmitted.
             $session = $suqo->subscriptions->renew($id);
 
-            if ($session->isCoveredByCredit()) {
+            if ($session instanceof RenewalCoveredByCredit) {
                 // Account credit pays it all: no session, nothing to pay.
                 echo $session->detail ?? 'covered by credit', PHP_EOL;
                 echo 'renews   ', $session->coveredByCredit?->autoRenewsOn ?? '-', PHP_EOL;

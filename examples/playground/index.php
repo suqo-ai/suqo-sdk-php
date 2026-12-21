@@ -19,6 +19,7 @@ require __DIR__ . '/bootstrap.php';
 use Suqo\Config;
 use Suqo\Exception\SuqoConfigError;
 use Suqo\Model\WebhookEvent;
+use Suqo\Model\RenewalCoveredByCredit;
 use Suqo\Model\SubSellerRegistration;
 use Suqo\Params\BankAccountParams;
 use Suqo\Params\BankAccountUpdateParams;
@@ -334,7 +335,7 @@ switch ($route) {
 
         // Account credit pays the whole renewal: the API answers 200 with no
         // session, and there is nothing to pay.
-        if ($session?->isCoveredByCredit()) {
+        if ($session instanceof RenewalCoveredByCredit) {
             flash('info', sprintf(
                 '%s Credit left after it: %s.',
                 $session->detail ?? 'Covered by credit.',
