@@ -31,8 +31,26 @@ $statusLabel = $status instanceof \Suqo\Model\SubscriptionStatus ? $status->valu
             <dt>price</dt><dd><?= e($subscription->product?->price) ?> <?= e($subscription->product?->currency) ?></dd>
             <dt>current period</dt><dd><?= e($subscription->currentPeriodStart) ?> → <?= e($subscription->currentPeriodEnd) ?></dd>
             <dt>next billing</dt><dd><?= e($subscription->nextBillingCycle ?? '—') ?></dd>
+            <dt>credit balance</dt><dd><?= e($subscription->creditBalance ?? '—') ?></dd>
         </dl>
     </div>
+
+    <?php $scheduled = $subscription->scheduledChange; ?>
+    <?php if ($scheduled !== null) { ?>
+        <div class="panel">
+            <h2 style="margin-top:0">Scheduled plan change <span class="muted">— <code>scheduledChange</code></span></h2>
+            <dl class="kv">
+                <dt>target</dt><dd><?= e($scheduled->pbpId ?? ($scheduled->custom === null ? '—' : sprintf('%s, %s every %d %s', $scheduled->custom->name, $scheduled->custom->amount, $scheduled->custom->intervalCount ?? 0, $scheduled->custom->intervalType))) ?></dd>
+                <dt>switches at</dt><dd><?= e($scheduled->effectiveDate ?? '—') ?></dd>
+                <dt>locked</dt><dd><?= $scheduled->locked ? 'true — a renewal was paid at the new price' : 'false' ?></dd>
+            </dl>
+            <form method="post" action="/subscriptions/scheduled-change/cancel" onsubmit="return confirm('Withdraw the scheduled plan change?')" style="width:auto;margin-top:12px">
+                <?= csrfField() ?>
+                <input type="hidden" name="subscription_id" value="<?= e($subscription->subscriptionId) ?>">
+                <button class="ghost" type="submit">Withdraw — <code>cancelScheduledChange()</code></button>
+            </form>
+        </div>
+    <?php } ?>
 
     <div class="panel">
         <h2 style="margin-top:0">Act on it</h2>
@@ -58,7 +76,7 @@ $statusLabel = $status instanceof \Suqo\Model\SubscriptionStatus ? $status->valu
 
     <div class="panel">
         <h2 style="margin-top:0">Change plan <span class="muted">— <code>changePreview()</code>, then <code>change()</code></span></h2>
-        <p class="muted" style="margin-top:0">Target one of your billing periods by <code>pbp_id</code>, <em>or</em> an inline price, never both. Preview costs nothing; apply moves the subscription. An upgrade answers with a <code>checkout_url</code> to collect the difference. A plan that can't change answers 422.</p>
+        <p class="muted" style="margin-top:0">Target one of your billing periods by <code>pbp_id</code>, <em>or</em> an inline price, never both. Preview costs nothing; apply moves the subscription. An upgrade answers with a <code>checkout_url</code> to collect the difference. With <code>next_billing_date</code> nothing is charged: the change is booked for the current expiry and shows above as a scheduled change. A plan that can't change, or an invalid field, answers 422.</p>
         <form method="post" action="/subscriptions/change">
             <?= csrfField() ?>
             <input type="hidden" name="subscription_id" value="<?= e($subscription->subscriptionId) ?>">
@@ -75,6 +93,15 @@ $statusLabel = $status instanceof \Suqo\Model\SubscriptionStatus ? $status->valu
                     </select>
                 </div>
                 <div><label for="item_interval_count">interval_count</label><input id="item_interval_count" name="item_interval_count" value="1"></div>
+                <div>
+                    <label for="proration_mode">proration_mode <span class="muted">— <code>withProrationMode()</code></span></label>
+                    <select id="proration_mode" name="proration_mode">
+                        <option value="">(unset — prorate now)</option>
+                        <?php foreach (\Suqo\ProrationMode::cases() as $case) { ?>
+                            <option value="<?= e($case->value) ?>"><?= e($case->value) ?></option>
+                        <?php } ?>
+                    </select>
+                </div>
             </div>
             <div class="actions">
                 <button class="ghost" type="submit" name="action" value="preview">Preview</button>
@@ -93,6 +120,14 @@ $statusLabel = $status instanceof \Suqo\Model\SubscriptionStatus ? $status->valu
                 <dt>amount due</dt><dd><?= e($quote->amountDue === null ? '—' : (string) $quote->amountDue) ?></dd>
                 <dt>days added</dt><dd><?= e($quote->daysAdded === null ? '—' : (string) $quote->daysAdded) ?></dd>
                 <dt>new expiry</dt><dd><?= e($quote->newExpiryDate ?? '—') ?></dd>
+                <dt>proration mode</dt><dd><?= e($quote->prorationMode ?? '—') ?></dd>
+                <dt>plans</dt><dd><?= e($quote->currentPlan?->name ?? '—') ?> (<?= e($quote->currentPlan?->price === null ? '—' : (string) $quote->currentPlan->price) ?>) → <?= e($quote->newPlan?->name ?? '—') ?> (<?= e($quote->newPlan?->price === null ? '—' : (string) $quote->newPlan->price) ?>)</dd>
+                <dt>credit added</dt><dd><?= e($quote->creditAdded ?? '—') ?></dd>
+                <dt>effective</dt><dd><?= e($quote->effectiveDate ?? '— (when paid)') ?></dd>
+                <dt>renewal amount</dt><dd><?= e($quote->renewalAmount === null ? '—' : (string) $quote->renewalAmount) ?></dd>
+                <?php if ($applied) { ?>
+                    <dt>session reason</dt><dd><?= e($quote->reason ?? '— (no session)') ?></dd>
+                <?php } ?>
                 <?php if ($quote->checkoutUrl !== null) { ?>
                     <dt>checkout</dt><dd><a href="<?= e($quote->checkoutUrl) ?>"><?= e($quote->checkoutUrl) ?></a></dd>
                 <?php } ?>

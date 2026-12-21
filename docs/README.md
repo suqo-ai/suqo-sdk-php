@@ -18,8 +18,10 @@ Everything is namespaced under `Suqo\`, PSR-4 from `src/`.
 | [payouts.md](payouts.md) | `Resource\Payouts` — `list`, `autoPaging`, `create`, `read` |
 | [bank-accounts.md](bank-accounts.md) | `Resource\BankAccounts` — `list`, `create`, `read`, `update`, `delete`, `sendOtp` |
 | [byop.md](byop.md) | `Resource\Byop` — `paymentMethods`, `updateCredentials`, `updateFee` |
-| [sub-sellers.md](sub-sellers.md) | `Resource\SubSellers` — `list`, `autoPaging`, `register`, `requestConsent`, `verifyConsent`, `resubmitKyc` |
+| [sub-sellers.md](sub-sellers.md) | `Resource\SubSellers` — `list`, `autoPaging`, `register`, `requestConsent`, `verifyConsent`, `resubmitKyc`, `retrieveMdr`, `updateMdr` |
 | [notification-settings.md](notification-settings.md) | `Resource\NotificationSettings` — `retrieve`, `update` |
+| [account.md](account.md) | `Resource\AccountDetails` — `retrieve` |
+| [fee-invoices.md](fee-invoices.md) | `Resource\FeeInvoices` — `list`, `autoPaging` |
 | [webhooks.md](webhooks.md) | `Webhook::verify`, `SuqoClient::verifyWebhook`, and `Resource\Webhooks` — the eight management operations |
 | [errors.md](errors.md) | the exception hierarchy, error fields, `ErrorMapper` |
 | [models.md](models.md) | response models, params objects, `SubscriptionStatus` |
@@ -46,10 +48,11 @@ Everything callable, in one table.
 | `$suqo->subscriptions->create(…)` | `CreateSubscriptionResponse` | [subscriptions](subscriptions.md#create) |
 | `$suqo->subscriptions->cancel(…)` | `MessageResponse` | [subscriptions](subscriptions.md#cancel) |
 | `$suqo->subscriptions->resume(…)` | `MessageResponse` | [subscriptions](subscriptions.md#resume) |
-| `$suqo->subscriptions->renew(…)` | `CheckoutSession` | [subscriptions](subscriptions.md#renew) |
+| `$suqo->subscriptions->renew(…)` | `CheckoutSession\|RenewalCoveredByCredit` | [subscriptions](subscriptions.md#renew) |
 | `$suqo->subscriptions->updateBillingCycle(…)` | `MessageResponse` | [subscriptions](subscriptions.md#updatebillingcycle) |
 | `$suqo->subscriptions->changePreview(…)` | `PlanChangeQuote` | [subscriptions](subscriptions.md#changepreview) |
 | `$suqo->subscriptions->change(…)` | `PlanChangeQuote` | [subscriptions](subscriptions.md#change) |
+| `$suqo->subscriptions->cancelScheduledChange(…)` | `void` | [subscriptions](subscriptions.md#cancelscheduledchange) |
 | `$suqo->customers->list(…)` | `Page<Customer>` | [customers](customers.md#list) |
 | `$suqo->customers->autoPaging(…)` | `Generator<int, Customer>` | [customers](customers.md#autopaging) |
 | `$suqo->customers->read(…)` | `Customer` | [customers](customers.md#read) |
@@ -76,8 +79,14 @@ Everything callable, in one table.
 | `$suqo->subSellers->requestConsent(…)` | `SubSellerConsent` | [sub-sellers](sub-sellers.md#requestconsent) |
 | `$suqo->subSellers->verifyConsent(…)` | `SubSeller` | [sub-sellers](sub-sellers.md#verifyconsent) |
 | `$suqo->subSellers->resubmitKyc(…)` | `SubSeller` | [sub-sellers](sub-sellers.md#resubmitkyc) |
+| `$suqo->subSellers->retrieveMdr(…)` | `SubSellerMdr` | [sub-sellers](sub-sellers.md#retrievemdr) |
+| `$suqo->subSellers->updateMdr(…)` | `SubSellerMdr` | [sub-sellers](sub-sellers.md#updatemdr) |
 | `$suqo->notificationSettings->retrieve(…)` | `NotificationSettings` | [notification-settings](notification-settings.md#retrieve) |
 | `$suqo->notificationSettings->update(…)` | `NotificationSettings` | [notification-settings](notification-settings.md#update) |
+| `$suqo->accountDetails->retrieve(…)` | `AccountDetails` | [account](account.md#retrieve) |
+| `$suqo->feeInvoices->list(…)` | `Page<FeeInvoice>` | [fee-invoices](fee-invoices.md#list) |
+| `$suqo->feeInvoices->autoPaging(…)` | `Generator<int, FeeInvoice>` | [fee-invoices](fee-invoices.md#autopaging) |
+| `PlanChangeParams::…->withProrationMode(…)` | `PlanChangeParams` | [models](models.md#planchangeparams) |
 | `$suqo->webhooks->list(…)` | `list<WebhookEndpoint>` | [webhooks](webhooks.md#list) |
 | `$suqo->webhooks->create(…)` | `WebhookEndpoint` | [webhooks](webhooks.md#create) |
 | `$suqo->webhooks->read(…)` | `WebhookEndpoint` | [webhooks](webhooks.md#read) |

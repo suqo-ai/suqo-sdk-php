@@ -12,13 +12,29 @@ it. A payout needs a verified account.
 Six operations: [`list`](#list), [`create`](#create), [`read`](#read),
 [`update`](#update), [`delete`](#delete) and [`sendOtp`](#sendotp).
 
+Every operation has a subcommand in the example. Ids are the `bnkac_…` strings
+`list` and `add` print:
+
+| Operation | Run it |
+| --- | --- |
+| [`list`](#list) | `php examples/manage_bank_account.php list` |
+| [`create`](#create) | `php examples/manage_bank_account.php add "<bank>" "<name>" <number> "<branch>"` |
+| [`read`](#read) | `php examples/manage_bank_account.php read <bnkac_id>` |
+| [`sendOtp`](#sendotp) | `php examples/manage_bank_account.php send-otp <bnkac_id>` |
+| [`update`](#update) | `php examples/manage_bank_account.php verify <bnkac_id> <code> [<branch>]` |
+| [`delete`](#delete) | `php examples/manage_bank_account.php delete <bnkac_id>` |
+
 ## The record
 
-`Suqo\Model\BankAccount` — `id` (`?int`), `bankName`, `accountName`, `branch`,
+`Suqo\Model\BankAccount` — `id` (`?string`), `bankName`, `accountName`, `branch`,
 `accountNumberMasked`, `verifiedAt`, `createdAt`, `updatedAt` (`?string`), plus
 `toArray()`.
 
-`id` is an **integer**, unlike the prefixed public ids elsewhere in the API.
+`id` is the account's public id, a `bnkac_…` string, like the prefixed ids
+elsewhere in the API. **Changed in 2.0.0:** it was an `?int` before, and the API
+no longer knows integer ids. `read()`, `update()`, `delete()` and `sendOtp()`
+take `int|string`: pass the `bnkac_…` id. An `int` is deprecated and still
+accepted only so code written for 1.3.x keeps compiling; it reaches no account.
 `accountNumberMasked` carries the full number while the account is unverified,
 so it can be checked before verifying, and is masked (`****4521`) once
 `verifiedAt` is set.
@@ -65,7 +81,7 @@ $account = $suqo->bankAccounts->create(new BankAccountParams(
 ## `read`
 
 ```php
-public function read(int $id, ?Cancellation $cancellation = null): BankAccount
+public function read(int|string $id, ?Cancellation $cancellation = null): BankAccount
 ```
 
 `GET /api/v1/bank-accounts/{id}/` (openapi `bank-accounts_read`). **Throws**
@@ -75,7 +91,7 @@ public function read(int $id, ?Cancellation $cancellation = null): BankAccount
 
 ```php
 public function update(
-    int $id,
+    int|string $id,
     BankAccountUpdateParams $params,
     ?Cancellation $cancellation = null,
 ): BankAccount
@@ -108,7 +124,7 @@ $verified = $suqo->bankAccounts->update($account->id, new BankAccountUpdateParam
 ## `delete`
 
 ```php
-public function delete(int $id, ?Cancellation $cancellation = null): void
+public function delete(int|string $id, ?Cancellation $cancellation = null): void
 ```
 
 `DELETE /api/v1/bank-accounts/{id}/` (openapi `bank-accounts_delete`). Answers
@@ -118,7 +134,7 @@ while a payout to it is pending.
 ## `sendOtp`
 
 ```php
-public function sendOtp(int $id, ?Cancellation $cancellation = null): DetailResponse
+public function sendOtp(int|string $id, ?Cancellation $cancellation = null): DetailResponse
 ```
 
 `POST /api/v1/bank-accounts/{id}/send-otp/` (openapi `bank-accounts_send_otp`)

@@ -11,10 +11,12 @@ use Suqo\Exception\SuqoConfigError;
 use Suqo\Model\Page;
 use Suqo\Model\SubSeller;
 use Suqo\Model\SubSellerConsent;
+use Suqo\Model\SubSellerMdr;
 use Suqo\Model\SubSellerRegistration;
 use Suqo\Pagination;
 use Suqo\Params\RegisterSubSellerParams;
 use Suqo\Params\ResubmitSubSellerKycParams;
+use Suqo\Params\UpdateSubSellerMdrParams;
 use Suqo\Params\VerifySubSellerConsentParams;
 
 /**
@@ -181,6 +183,71 @@ final class SubSellers extends AbstractResource
         );
 
         return SubSeller::fromWire($response->object());
+    }
+
+    /**
+     * GET sub-sellers/{user_public_id}/mdr — your MDR (merchant discount rate)
+     * on one sub-seller's BYOP payments. Both fields are null when no MDR is set.
+     *
+     * Needs a verified KYC on your account. A sub-seller you don't act for,
+     * or one that is deactivated, throws {@see \Suqo\Exception\NotFoundError}.
+     *
+     * @param string $subSellerId The sub-seller's `usr_…` id.
+     *
+     * @throws \Suqo\Exception\SuqoError
+     */
+    public function retrieveMdr(string $subSellerId, ?Cancellation $cancellation = null): SubSellerMdr
+    {
+        $this->assertOwnAccount('retrieveMdr');
+
+        $response = $this->transport->request(
+            'GET',
+            Endpoints::subSellerMdr($subSellerId),
+            null,
+            [],
+            $cancellation,
+        );
+
+        return SubSellerMdr::fromWire($response->object());
+    }
+
+    /**
+     * PATCH sub-sellers/{user_public_id}/mdr — set, change or clear your MDR
+     * on one sub-seller's BYOP payments. Only the fields you set are sent.
+     *
+     * The type must match the SUQO fee type on that sub-seller, a percent is at
+     * most 100, and the saved MDR has both fields set or both null
+     * ({@see UpdateSubSellerMdrParams::clear()}). A refusal throws
+     * {@see \Suqo\Exception\ValidationError}: keyed on `mdr_type` or
+     * `mdr_value`, or under `non_field_errors` for the pair and 100% rules.
+     * A change applies to later payments only.
+     *
+     * @param string $subSellerId The sub-seller's `usr_…` id.
+     *
+     * @throws SuqoConfigError When $params sets nothing, before any request.
+     * @throws \Suqo\Exception\SuqoError
+     */
+    public function updateMdr(
+        string $subSellerId,
+        UpdateSubSellerMdrParams $params,
+        ?Cancellation $cancellation = null,
+    ): SubSellerMdr {
+        $this->assertOwnAccount('updateMdr');
+
+        $body = $params->toWire();
+        if ($body === []) {
+            throw new SuqoConfigError('subSellers->updateMdr() needs mdrType, mdrValue or both.');
+        }
+
+        $response = $this->transport->request(
+            'PATCH',
+            Endpoints::subSellerMdr($subSellerId),
+            $body,
+            [],
+            $cancellation,
+        );
+
+        return SubSellerMdr::fromWire($response->object());
     }
 
     /**

@@ -11,6 +11,13 @@ namespace Suqo\Model;
  * `checkoutUrl` is the whole point: send it to the buyer to collect payment.
  * The session stops being servable once it is paid or `expiresAt` passes.
  *
+ * `reason` says why the session was opened: `new`, `renewal`, `plan_change`
+ * or `billing_fee` (kept a string). `proration` and `planSwitch` are set only
+ * on a `plan_change` session.
+ *
+ * When account credit pays a whole renewal, `renew()` returns a
+ * {@see RenewalCoveredByCredit} instead of this class.
+ *
  * Returned by {@see \Suqo\Resource\CheckoutSessions::create()} and
  * {@see \Suqo\Resource\Subscriptions::renew()}.
  */
@@ -21,6 +28,9 @@ final class CheckoutSession extends Model
         public readonly ?string $publicId,
         public readonly ?string $expiresAt,
         public readonly ?string $checkoutUrl,
+        public readonly ?string $reason,
+        public readonly ?CheckoutSessionProration $proration,
+        public readonly ?PlanSwitch $planSwitch,
         array $wire,
     ) {
         parent::__construct($wire);
@@ -33,6 +43,9 @@ final class CheckoutSession extends Model
             Wire::nstr($wire, 'public_id'),
             Wire::nstr($wire, 'expires_at'),
             Wire::nstr($wire, 'checkout_url'),
+            Wire::nstr($wire, 'reason'),
+            CheckoutSessionProration::fromWireKey($wire, 'proration'),
+            PlanSwitch::fromWireKey($wire, 'plan_switch'),
             $wire,
         );
     }

@@ -119,6 +119,67 @@ final class CheckoutSessionsTest extends TransportTestCase
         self::assertSame('month', $item->toWire()['interval_type']);
     }
 
+    public function testReadDecodesWhyAPlanChangeSessionWasOpened(): void
+    {
+        $client = (new MockHttpClient())->pushJson(200, self::planChangeDetail());
+
+        $detail = (new CheckoutSessions($this->transport($client)))->read('cks_3n9k2xQ7m');
+
+        self::assertSame('plan_change', $detail->reason);
+    }
+
+    public function testReadDecodesThePlanChangeProration(): void
+    {
+        $client = (new MockHttpClient())->pushJson(200, self::planChangeDetail());
+
+        $detail = (new CheckoutSessions($this->transport($client)))->read('cks_3n9k2xQ7m');
+
+        self::assertSame(['upgrade', 450], [$detail->proration?->type, $detail->proration?->amountDue]);
+    }
+
+    public function testReadDecodesThePlanSwitch(): void
+    {
+        $client = (new MockHttpClient())->pushJson(200, self::planChangeDetail());
+
+        $detail = (new CheckoutSessions($this->transport($client)))->read('cks_3n9k2xQ7m');
+
+        self::assertSame(['Basic', 'Pro'], [$detail->planSwitch?->oldPlan?->name, $detail->planSwitch?->newPlan?->name]);
+    }
+
+    public function testReadOfAnOrdinarySessionHasNoQuote(): void
+    {
+        $client = (new MockHttpClient())->pushJson(200, ['public_id' => 'cks_1', 'reason' => 'new', 'proration' => null, 'plan_switch' => null]);
+
+        $detail = (new CheckoutSessions($this->transport($client)))->read('cks_1');
+
+        self::assertSame(['new', null, null], [$detail->reason, $detail->proration, $detail->planSwitch]);
+    }
+
+    /** @return array<string, mixed> */
+    private static function planChangeDetail(): array
+    {
+        return [
+            'public_id' => 'cks_3n9k2xQ7m',
+            'line_items' => [],
+            'reason' => 'plan_change',
+            'proration' => [
+                'type' => 'upgrade',
+                'basis' => 'daily',
+                'current_daily_rate' => '33.33',
+                'new_daily_rate' => '66.67',
+                'remaining_days' => 14,
+                'amount_due' => 450,
+                'credit_added' => '0.00',
+                'days_added' => null,
+                'new_expiry_date' => null,
+            ],
+            'plan_switch' => [
+                'old_plan' => ['pbp_id' => 'pbp_basic', 'name' => 'Basic', 'price' => 999, 'interval_type' => 'month', 'interval_count' => 1],
+                'new_plan' => ['pbp_id' => 'pbp_pro', 'name' => 'Pro', 'price' => 1999, 'interval_type' => 'month', 'interval_count' => 1],
+            ],
+        ];
+    }
+
     public function testReadDecodesTheSessionDetail(): void
     {
         $client = (new MockHttpClient())->pushJson(200, [
@@ -215,6 +276,25 @@ final class CheckoutSessionsTest extends TransportTestCase
             self::assertSame(41.0, $error->retryAfter);
             self::assertSame(1, $client->attempts());
         }
+    }
+
+    public function testCreateDecodesTheReasonOfANewSession(): void
+    {
+        $client = (new MockHttpClient())->pushJson(201, [
+            'public_id' => 'cks_3n9k2xQ7m',
+            'expires_at' => '2026-07-03T10:45:00Z',
+            'checkout_url' => 'https://app.suqo.ai/checkout/cks_3n9k2xQ7m',
+            'reason' => 'new',
+            'proration' => null,
+            'plan_switch' => null,
+        ]);
+
+        $session = (new CheckoutSessions($this->transport($client)))->create(new CreateCheckoutSessionParams(
+            items: [CheckoutItem::billingPeriod('pbp_3n9k2x')],
+            returnUrl: 'https://merchant.example.com/done',
+        ));
+
+        self::assertSame(['new', null, null], [$session->reason, $session->proration, $session->planSwitch]);
     }
 
     public function testTheCheckoutSessionsResourceIsWiredOntoTheClient(): void

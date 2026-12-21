@@ -7,7 +7,7 @@ declare(strict_types=1);
 /** @var \Suqo\Exception\SuqoError|null $error */
 ?>
 <h1>Bank accounts</h1>
-<p class="lede">The account <a href="/payouts">payouts</a> are paid to. It starts unverified: send its code, then verify with the 6-digit code emailed to the seller. Every edit needs a fresh code. <code>id</code> is an integer, and the list is unpaginated.</p>
+<p class="lede">The account <a href="/payouts">payouts</a> are paid to. It starts unverified: send its code, then verify with the 6-digit code emailed to the seller. Every edit needs a fresh code. <code>id</code> is a <code>bnkac_…</code> string, and the list is unpaginated.</p>
 
 <?php require __DIR__ . '/_error.php'; ?>
 
@@ -17,7 +17,7 @@ declare(strict_types=1);
             <tr><th>id</th><th>bank</th><th>account name</th><th>number</th><th>branch</th><th>verified</th><th></th></tr>
             <?php foreach ($accounts as $account) { ?>
                 <tr>
-                    <td class="num"><a href="/bank-accounts?id=<?= (int) $account->id ?>"><?= (int) $account->id ?></a></td>
+                    <td class="num"><a href="/bank-accounts?id=<?= e(urlencode((string) $account->id)) ?>"><?= e((string) $account->id) ?></a></td>
                     <td><?= e($account->bankName) ?></td>
                     <td><?= e($account->accountName) ?></td>
                     <td class="num"><?= e($account->accountNumberMasked) ?></td>
@@ -27,12 +27,12 @@ declare(strict_types=1);
                         <div style="display:flex;gap:6px">
                             <form method="post" action="/bank-accounts/otp">
                                 <?= csrfField() ?>
-                                <input type="hidden" name="account_id" value="<?= (int) $account->id ?>">
+                                <input type="hidden" name="account_id" value="<?= e((string) $account->id) ?>">
                                 <button class="ghost" type="submit">Send code</button>
                             </form>
                             <form method="post" action="/bank-accounts/delete" onsubmit="return confirm('Delete this bank account?')">
                                 <?= csrfField() ?>
-                                <input type="hidden" name="account_id" value="<?= (int) $account->id ?>">
+                                <input type="hidden" name="account_id" value="<?= e((string) $account->id) ?>">
                                 <button class="ghost" type="submit">Delete</button>
                             </form>
                         </div>
@@ -46,7 +46,7 @@ declare(strict_types=1);
 <?php } ?>
 
 <?php if ($detail !== null) { ?>
-    <h2>Account <?= (int) $detail->id ?> <span class="muted">— <code>bankAccounts-&gt;read()</code></span></h2>
+    <h2>Account <?= e((string) $detail->id) ?> <span class="muted">— <code>bankAccounts-&gt;read()</code></span></h2>
     <pre><?= e(json($detail->toArray())) ?></pre>
 <?php } ?>
 
@@ -69,7 +69,7 @@ declare(strict_types=1);
     <form method="post" action="/bank-accounts/update">
         <?= csrfField() ?>
         <div class="row">
-            <div><label for="u_account_id">account id</label><input id="u_account_id" name="account_id" required value="<?= e($detail?->id === null ? '' : (string) $detail->id) ?>"></div>
+            <div><label for="u_account_id">account id</label><input id="u_account_id" name="account_id" required value="<?= e($detail?->id ?? '') ?>"></div>
             <div><label for="code">code <span class="muted">— from the email</span></label><input id="code" name="code" required inputmode="numeric"></div>
         </div>
         <p class="muted">Optional edits — only what you fill in is sent beside the code.</p>

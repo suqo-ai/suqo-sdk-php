@@ -10,7 +10,8 @@ periods, or for lines you price yourself. It is the route to a payment that is
 not a subscription. A subscription's first payment comes from
 [`subscriptions->create()`](subscriptions.md#create), and its next from
 [`subscriptions->renew()`](subscriptions.md#renew) — both of which hand back a
-checkout URL of their own.
+checkout URL of their own (`renew()` returns a `RenewalCoveredByCredit` instead
+when renewal credit pays it all).
 
 ## `create`
 
@@ -30,6 +31,13 @@ public function create(
 
 **Returns** `Suqo\Model\CheckoutSession` — `publicId` (`cks_…`), `expiresAt`,
 `checkoutUrl`. Send `checkoutUrl` to the buyer.
+
+Every session response also says why the session was opened: `reason` is
+`new`, `renewal`, `plan_change` or `billing_fee` (kept a string, so a value
+added later needs no SDK release). On a `plan_change` session, `proration`
+(`?CheckoutSessionProration`) carries the quote it was opened with and
+`planSwitch` (`?PlanSwitch`) the plan being left and the plan being bought;
+both are `null` for every other reason. A session opened here is `new`.
 
 **Throws** `ValidationError` on 400 (an item, the customer or the return URL was
 rejected), `RateLimitError` on 429, `AuthenticationError` on 401,
@@ -122,13 +130,16 @@ public function read(string $id, ?Cancellation $cancellation = null): CheckoutSe
 | Property | Type | Notes |
 | --- | --- | --- |
 | `publicId` | `?string` | `cks_…` |
-| `lineItems` | `array` | Kept exactly as it arrived — openapi describes no members. |
+| `lineItems` | `array` | Kept exactly as it arrived — openapi describes no members. A renewal's items can carry `credit_balance`, `credit_applied` and `payable_amount` (decimal strings) when renewal credit pays part of it. |
 | `customerId` | `?string` | Null when the buyer identifies by OTP. |
 | `sellerDetails` | `?CheckoutSeller` | `id`, `phone`, `businessLogo`, `businessName`. |
 | `returnUrl` | `?string` | Echoed back verbatim. |
 | `expiresAt` | `?string` | |
 | `completedAt` | `?string` | Null while the session is open. |
 | `isExpired` | `?bool` | openapi types it as a string; both spellings decode. |
+| `reason` | `?string` | Why the session was opened: `new`, `renewal`, `plan_change` or `billing_fee`. |
+| `proration` | `?CheckoutSessionProration` | The quote, on a `plan_change` session; null otherwise. |
+| `planSwitch` | `?PlanSwitch` | The old and new plan, on a `plan_change` session; null otherwise. |
 
 **Throws** `NotFoundError` on 404 — see below.
 

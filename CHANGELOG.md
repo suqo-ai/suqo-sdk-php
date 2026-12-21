@@ -8,7 +8,82 @@ project follows [Semantic Versioning](https://semver.org/) as described in
 
 ## [Unreleased]
 
-_Nothing yet._
+A **MAJOR** change under [VERSIONING.md](VERSIONING.md), with two breaking
+changes (see Changed): `BankAccount::$id` changes type, because the API stopped
+sending integer ids and 1.3.x bank-account calls no longer reach an account;
+and `subscriptions->renew()` returns `CheckoutSession|RenewalCoveredByCredit`,
+because the API can now answer a renewal without opening a session. Both match
+the TypeScript SDK and the Naming Map. Catch-up sync with be-suqo `main` at
+`c6114be` (#1724, #1725, #1734, #1736, #1738, #1740). Everything else is
+additive: no other class, method, property type or exception parent moves, and
+new model properties are nullable.
+
+### Added
+
+- `$suqo->subscriptions->cancelScheduledChange($id)`:
+  `DELETE /subscriptions/{id}/scheduled-change/` withdraws a plan change booked
+  for the next billing date.
+- Plan changes billed at the next billing date: `ProrationMode`
+  (`ProrateImmediately`, `NextBillingDate`) and
+  `PlanChangeParams::withProrationMode()`, sent as `proration_mode` by
+  `changePreview()` and `change()`.
+- `PlanChangeQuote`: `currentPlan` and `newPlan` (`PlanSwitchPlan`),
+  `creditAdded`, `effectiveDate`, `prorationMode` and `renewalAmount`; and on
+  `change()`, `reason`, `proration` (`CheckoutSessionProration`) and
+  `planSwitch` (`PlanSwitch`).
+- `Subscription::$scheduledChange` (`ScheduledPlanChange`, with
+  `ScheduledPlanChangeCustom`) and `Subscription::$creditBalance`, the renewal
+  credit.
+- `reason`, `proration` and `planSwitch` on every session response:
+  `CheckoutSession` (create and renew) and `CheckoutSessionDetail`
+  (`checkoutSessions->read()`).
+- `RenewalCoveredByCredit` (`code`, `detail`, `coveredByCredit`, a
+  `CoveredByCredit`): what `subscriptions->renew()` returns when account credit
+  pays the whole renewal and the API opens no session.
+- `$suqo->subSellers->retrieveMdr($subSellerId)` and
+  `->updateMdr($subSellerId, $params)`: `GET`/`PATCH
+  /sub-sellers/{user_public_id}/mdr/`, your MDR (merchant discount rate) on a
+  sub-seller's BYOP payments. `updateMdr()` is a partial update. Adds
+  `SubSellerMdr` and `UpdateSubSellerMdrParams`.
+- `$suqo->accountDetails->retrieve()`: `GET /account/`, the account a client
+  runs as with its registration details. Adds `AccountDetails` and `KycDocumentLink`.
+- `$suqo->feeInvoices`, `list` and `autoPaging`: `GET /fee-invoices/`. Adds
+  `FeeInvoice`. Throws `SuqoConfigError` on a `withAccount()` client.
+- Five webhook events in `WebhookEvent`: `SubscriptionPlanChanged`,
+  `SubscriptionScheduledChangeCancelled`, `InvoiceIssued`, `InvoicePaid` and
+  `InvoiceReminder`. `docs/webhooks.md` describes all five bodies.
+- Examples: `show_account.php` and `list_fee_invoices.php`, new subcommands in
+  `manage_sub_sellers.php`, and `manage_subscription.php` and
+  `manage_bank_account.php` split into one subcommand per route (bank accounts
+  by `bnkac_…` id). `webhook_handler.php` now dispatches the plan-change,
+  `invoice.*` and KYC events. The playground gains Account and Fee invoices pages, an
+  MDR form, a proration mode and a scheduled-change panel.
+
+### Changed
+
+- **Breaking.** `subscriptions->renew()` returns
+  `CheckoutSession|RenewalCoveredByCredit` (it returned `CheckoutSession`). When
+  renewal credit pays the whole renewal the API answers 200 with no session, and
+  `renew()` returns a `RenewalCoveredByCredit`; it picks the model from the
+  body's `code`, never the status. Code that reads `checkoutUrl` straight off
+  the result needs an `instanceof CheckoutSession` check first.
+- **Breaking.** Bank accounts are addressed by public id.
+  `BankAccount::$id` is now a `?string` holding the `bnkac_…` id (it was
+  `?int`), and
+  `bankAccounts->read()`, `update()`, `delete()` and `sendOtp()` and
+  `Endpoints::bankAccountRead()`/`bankAccountSendOtp()` take `int|string`.
+  Passing an `int` is deprecated: it still compiles, but the API no longer
+  knows integer ids. Code that stored or compared `$id` as an int needs to
+  store the string.
+- The API now answers field errors on `changePreview()` and `change()` with 422
+  instead of 400, so they surface as a `SuqoError` with `status` 422 (concretely
+  `ServerError`) rather than a `ValidationError`. The field-keyed body is in
+  `rawBody`. No SDK code changed. `updateBillingCycle()` also answers 422 while a
+  plan change is scheduled.
+- On sandbox a submitted KYC now reads `KYC_VERIFIED` straight away, with
+  `verifiedAt` null.
+- `subscriptions->renew()` on a deleted subscription now throws
+  `NotFoundError` (404); the API used to fail with a 500.
 
 ## [1.3.0] - 2026-12-11
 

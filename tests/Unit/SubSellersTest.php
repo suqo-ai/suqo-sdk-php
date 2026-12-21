@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Suqo\Tests\Unit;
 
 use Suqo\Exception\SuqoConfigError;
+use Suqo\Exception\ValidationError;
 use Suqo\Model\SubSellerRegistration;
 use Suqo\Params\RegisterSubSellerParams;
 use Suqo\Params\ResubmitSubSellerKycParams;
+use Suqo\Params\UpdateSubSellerMdrParams;
 use Suqo\Params\VerifySubSellerConsentParams;
 use Suqo\Resource\SubSellers;
 use Suqo\SuqoClient;
@@ -301,6 +303,127 @@ final class SubSellersTest extends TransportTestCase
 
         try {
             $shop->subSellers->list();
+            self::fail('Expected SuqoConfigError.');
+        } catch (SuqoConfigError) {
+            self::assertSame(0, $http->attempts());
+        }
+    }
+
+    public function testRetrieveMdrHitsItsRoute(): void
+    {
+        $client = (new MockHttpClient())->pushJson(200, ['mdr_type' => 'percent', 'mdr_value' => '2.50']);
+
+        (new SubSellers($this->transport($client)))->retrieveMdr('usr_8c1d2e3f4');
+
+        self::assertSame(['GET', true], [$client->lastRequest()->method, str_ends_with($client->lastRequest()->url, '/api/v1/sub-sellers/usr_8c1d2e3f4/mdr/')]);
+    }
+
+    public function testRetrieveMdrDecodesBothFields(): void
+    {
+        $client = (new MockHttpClient())->pushJson(200, ['mdr_type' => 'percent', 'mdr_value' => '2.50']);
+
+        $mdr = (new SubSellers($this->transport($client)))->retrieveMdr('usr_8c1d2e3f4');
+
+        self::assertSame(['percent', '2.50'], [$mdr->mdrType, $mdr->mdrValue]);
+    }
+
+    public function testNoMdrReadsAsTwoNulls(): void
+    {
+        $client = (new MockHttpClient())->pushJson(200, ['mdr_type' => null, 'mdr_value' => null]);
+
+        $mdr = (new SubSellers($this->transport($client)))->retrieveMdr('usr_8c1d2e3f4');
+
+        self::assertSame([null, null], [$mdr->mdrType, $mdr->mdrValue]);
+    }
+
+    public function testUpdateMdrIsAPatchToItsRoute(): void
+    {
+        $client = (new MockHttpClient())->pushJson(200, ['mdr_type' => 'fixed', 'mdr_value' => '10.00']);
+
+        (new SubSellers($this->transport($client)))->updateMdr('usr_8c1d2e3f4', new UpdateSubSellerMdrParams('fixed', '10.00'));
+
+        self::assertSame(['PATCH', true], [$client->lastRequest()->method, str_ends_with($client->lastRequest()->url, '/api/v1/sub-sellers/usr_8c1d2e3f4/mdr/')]);
+    }
+
+    public function testUpdateMdrSendsBothFieldsWhenBothAreSet(): void
+    {
+        $client = (new MockHttpClient())->pushJson(200, ['mdr_type' => 'fixed', 'mdr_value' => '10.00']);
+
+        (new SubSellers($this->transport($client)))->updateMdr('usr_8c1d2e3f4', new UpdateSubSellerMdrParams('fixed', '10.00'));
+
+        self::assertSame('{"mdr_type":"fixed","mdr_value":"10.00"}', $client->lastRequest()->body);
+    }
+
+    public function testUpdateMdrSendsOnlyTheValueWhenOnlyTheValueIsSet(): void
+    {
+        $client = (new MockHttpClient())->pushJson(200, ['mdr_type' => 'percent', 'mdr_value' => '3.00']);
+
+        (new SubSellers($this->transport($client)))->updateMdr('usr_8c1d2e3f4', new UpdateSubSellerMdrParams(mdrValue: '3.00'));
+
+        self::assertSame('{"mdr_value":"3.00"}', $client->lastRequest()->body);
+    }
+
+    public function testUpdateMdrDecodesTheSavedMdr(): void
+    {
+        $client = (new MockHttpClient())->pushJson(200, ['mdr_type' => 'percent', 'mdr_value' => '3.00']);
+
+        $mdr = (new SubSellers($this->transport($client)))->updateMdr('usr_8c1d2e3f4', new UpdateSubSellerMdrParams(mdrValue: '3.00'));
+
+        self::assertSame(['percent', '3.00'], [$mdr->mdrType, $mdr->mdrValue]);
+    }
+
+    public function testClearingTheMdrSendsTwoNulls(): void
+    {
+        $client = (new MockHttpClient())->pushJson(200, ['mdr_type' => null, 'mdr_value' => null]);
+
+        (new SubSellers($this->transport($client)))->updateMdr('usr_8c1d2e3f4', UpdateSubSellerMdrParams::clear());
+
+        self::assertSame('{"mdr_type":null,"mdr_value":null}', $client->lastRequest()->body);
+    }
+
+    public function testAnEmptyMdrUpdateIsRefusedBeforeAnyRequest(): void
+    {
+        $client = new MockHttpClient();
+
+        try {
+            (new SubSellers($this->transport($client)))->updateMdr('usr_8c1d2e3f4', new UpdateSubSellerMdrParams());
+            self::fail('Expected SuqoConfigError.');
+        } catch (SuqoConfigError) {
+            self::assertSame(0, $client->attempts());
+        }
+    }
+
+    public function testAnMdrRefusedUnderNonFieldErrorsIsAValidationError(): void
+    {
+        $client = (new MockHttpClient())->pushJson(400, ['non_field_errors' => ['Set the type and a value of 0 or more together, or neither.']]);
+
+        try {
+            (new SubSellers($this->transport($client)))->updateMdr('usr_8c1d2e3f4', new UpdateSubSellerMdrParams(mdrType: 'percent'));
+            self::fail('Expected a ValidationError.');
+        } catch (ValidationError $error) {
+            self::assertSame(['Set the type and a value of 0 or more together, or neither.'], $error->fieldErrors['non_field_errors'] ?? null);
+        }
+    }
+
+    public function testANegativeMdrValueIsAFieldError(): void
+    {
+        $client = (new MockHttpClient())->pushJson(400, ['mdr_value' => ['Ensure this value is greater than or equal to 0.']]);
+
+        try {
+            (new SubSellers($this->transport($client)))->updateMdr('usr_8c1d2e3f4', new UpdateSubSellerMdrParams('percent', '-1'));
+            self::fail('Expected a ValidationError.');
+        } catch (ValidationError $error) {
+            self::assertArrayHasKey('mdr_value', $error->fieldErrors);
+        }
+    }
+
+    public function testMdrCallsAreRefusedWhileActingAsASubSeller(): void
+    {
+        $http = new MockHttpClient();
+        $shop = (new SuqoClient(apiKey: self::KEY, httpClient: $http))->withAccount('usr_8c1d2e3f4');
+
+        try {
+            $shop->subSellers->updateMdr('usr_8c1d2e3f4', UpdateSubSellerMdrParams::clear());
             self::fail('Expected SuqoConfigError.');
         } catch (SuqoConfigError) {
             self::assertSame(0, $http->attempts());

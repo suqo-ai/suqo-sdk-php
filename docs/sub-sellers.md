@@ -7,9 +7,10 @@ acts for: ones you registered, and ones already on SUQO that gave you consent.
 A business can have several parents. Each parent sees only the customers,
 subscriptions and other records it created while acting for that business.
 
-Six operations: [`list`](#list), [`autoPaging`](#autopaging),
+Eight operations: [`list`](#list), [`autoPaging`](#autopaging),
 [`register`](#register), [`requestConsent`](#requestconsent),
-[`verifyConsent`](#verifyconsent) and [`resubmitKyc`](#resubmitkyc). To act as a
+[`verifyConsent`](#verifyconsent), [`resubmitKyc`](#resubmitkyc),
+[`retrieveMdr`](#retrievemdr) and [`updateMdr`](#updatemdr). To act as a
 sub-seller once you have its `id`, see
 [`SuqoClient::withAccount()`](client.md#withaccount).
 
@@ -27,6 +28,8 @@ Every operation has a subcommand in the example:
 | [`requestConsent`](#requestconsent) | `php examples/manage_sub_sellers.php consent <email>` |
 | [`verifyConsent`](#verifyconsent) | `php examples/manage_sub_sellers.php verify <consent_id> <code>` |
 | [`resubmitKyc`](#resubmitkyc) | `php examples/manage_sub_sellers.php resubmit-kyc <usr_id> <document>` |
+| [`retrieveMdr`](#retrievemdr) | `php examples/manage_sub_sellers.php mdr <usr_id>` |
+| [`updateMdr`](#updatemdr) | `php examples/manage_sub_sellers.php set-mdr <usr_id> [<percent\|fixed>] <value>`, or `clear-mdr <usr_id>` |
 | acting as one ([`withAccount`](client.md#withaccount)) | `php examples/manage_sub_sellers.php act <usr_id>` |
 
 ## The record
@@ -46,6 +49,9 @@ Every operation has a subcommand in the example:
 
 `status` stays a string so a value added server-side needs no SDK release.
 `rejectionReason` is `null` unless the status is `KYC_RE_VERIFICATION`.
+
+On sandbox nobody reviews KYC, so a submitted one reads `KYC_VERIFIED` straight
+away, with `verifiedAt` `null`.
 
 ## `list`
 
@@ -225,3 +231,78 @@ $sub = $suqo->subSellers->resubmitKyc('usr_8c1d2e3f4', new ResubmitSubSellerKycP
   verified.
 - `NotFoundError` (404) when the id isn't one of your active sub-sellers.
 - `RateLimitError` (429) past the shared registration limit.
+
+## `retrieveMdr`
+
+```php
+public function retrieveMdr(string $subSellerId, ?Cancellation $cancellation = null): SubSellerMdr
+```
+
+`GET /api/v1/sub-sellers/{user_public_id}/mdr/` — your MDR (merchant discount
+rate) on one sub-seller's BYOP payments: what you charge it on top of SUQO's
+fee, invoiced to it monthly (see [fee invoices](fee-invoices.md)).
+
+| Parameter | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `subSellerId` | `string` | — | The sub-seller's `usr_…` id. Escaped into the path. |
+| `cancellation` | `?Cancellation` | `null` | |
+
+**Returns** `Suqo\Model\SubSellerMdr` — `mdrType` (`percent`, or `fixed` in
+NPR per payment) and `mdrValue` (a decimal string). Both are `null` when no MDR
+is set, and then you get nothing on that sub-seller's payments.
+
+**Throws** `NotFoundError` on 404 — a business you don't act for, or one that
+is deactivated. `KycRequiredError` on 403 while your own KYC isn't verified.
+`SuqoConfigError` before any request on a `withAccount()` client.
+
+```php
+$mdr = $suqo->subSellers->retrieveMdr('usr_8c1d2e3f4');
+
+echo $mdr->mdrType === null ? 'no MDR' : "{$mdr->mdrType} {$mdr->mdrValue}", PHP_EOL;
+```
+
+## `updateMdr`
+
+```php
+public function updateMdr(
+    string $subSellerId,
+    UpdateSubSellerMdrParams $params,
+    ?Cancellation $cancellation = null,
+): SubSellerMdr
+```
+
+`PATCH /api/v1/sub-sellers/{user_public_id}/mdr/` — set, change or clear your
+MDR. A partial update: only the fields you set are sent.
+
+| Parameter | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `subSellerId` | `string` | — | The sub-seller's `usr_…` id. |
+| `params` | `UpdateSubSellerMdrParams` | — | `new UpdateSubSellerMdrParams(mdrType: …, mdrValue: …)`, either or both, or `UpdateSubSellerMdrParams::clear()`. |
+| `cancellation` | `?Cancellation` | `null` | |
+
+The rules, all checked by the API on the MDR as it would be saved:
+
+- `mdrType` must match the SUQO fee type on that sub-seller (`percent` or
+  `fixed`).
+- Type and value are both set, with a value of 0 or more, or both `null`. So
+  setting an MDR from nothing needs both fields; changing only the value of one
+  already set needs just `mdrValue`.
+- A `percent` value is at most 100.
+
+A change applies to later payments; fees already recorded keep their MDR.
+
+**Returns** the `SubSellerMdr` as saved.
+
+**Throws** `SuqoConfigError` before any request when `params` sets nothing.
+`ValidationError` on 400 — keyed on `mdr_type` for a type that doesn't match or
+`mdr_value` for a negative value, or under `non_field_errors` for the pair and
+100% rules. Errors are otherwise as on [`retrieveMdr`](#retrievemdr). A write,
+so it is not retried.
+
+```php
+use Suqo\Params\UpdateSubSellerMdrParams;
+
+$suqo->subSellers->updateMdr('usr_8c1d2e3f4', new UpdateSubSellerMdrParams(mdrType: 'percent', mdrValue: '2.50'));
+$suqo->subSellers->updateMdr('usr_8c1d2e3f4', new UpdateSubSellerMdrParams(mdrValue: '3.00')); // type unchanged
+$suqo->subSellers->updateMdr('usr_8c1d2e3f4', UpdateSubSellerMdrParams::clear());
+```

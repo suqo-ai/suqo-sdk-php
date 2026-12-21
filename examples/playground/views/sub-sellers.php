@@ -120,6 +120,31 @@ $kycFields = static function (bool $required): string {
     <p class="muted" style="margin-bottom:0">5 wrong tries and 10 minutes per consent. Every failure is the same 400.</p>
 </div>
 
+<h2>Your MDR <span class="muted">— <code>subSellers-&gt;retrieveMdr()</code> / <code>updateMdr()</code></span></h2>
+<div class="panel">
+    <form method="post" action="/sub-sellers/mdr">
+        <?= csrfField() ?>
+        <div class="row">
+            <div><label for="mdr_id">sub-seller id</label><input id="mdr_id" name="sub_seller_id" required placeholder="usr_…"></div>
+            <div>
+                <label for="mdr_type">mdr_type</label>
+                <select id="mdr_type" name="mdr_type">
+                    <option value="">(leave as is)</option>
+                    <option value="percent">percent</option>
+                    <option value="fixed">fixed</option>
+                </select>
+            </div>
+            <div><label for="mdr_value">mdr_value <span class="muted">— a decimal string</span></label><input id="mdr_value" name="mdr_value" placeholder="2.50"></div>
+        </div>
+        <div class="actions">
+            <button class="ghost" type="submit" name="action" value="read">Read</button>
+            <button type="submit" name="action" value="update">Set</button>
+            <button class="ghost" type="submit" name="action" value="clear">Clear</button>
+        </div>
+    </form>
+    <p class="muted" style="margin-bottom:0">Your MDR (merchant discount rate) on that sub-seller's BYOP payments. A <code>PATCH</code>: a blank field is left out, and the saved MDR needs both set or both cleared. The type must match its SUQO fee type and a percent is at most 100. Needs a verified KYC on your account.</p>
+</div>
+
 <h2>Resubmit KYC <span class="muted">— <code>subSellers-&gt;resubmitKyc()</code>, multipart</span></h2>
 <div class="panel">
     <form method="post" action="/sub-sellers/kyc" enctype="multipart/form-data">

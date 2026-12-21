@@ -23,7 +23,7 @@ final class BankAccountsTest extends TransportTestCase
 
         $accounts = (new BankAccounts($this->transport($client)))->list();
 
-        self::assertSame([42, 'Nabil Bank'], [$accounts[0]->id, $accounts[0]->bankName]);
+        self::assertSame(['bnkac_7Kq2mX9pL4', 'Nabil Bank'], [$accounts[0]->id, $accounts[0]->bankName]);
     }
 
     public function testListToleratesAnUnexpectedBody(): void
@@ -50,7 +50,17 @@ final class BankAccountsTest extends TransportTestCase
         );
     }
 
-    public function testReadPutsTheIntegerIdInThePath(): void
+    public function testReadPutsThePublicIdInThePath(): void
+    {
+        $client = (new MockHttpClient())->pushJson(200, self::record());
+
+        (new BankAccounts($this->transport($client)))->read('bnkac_7Kq2mX9pL4');
+
+        self::assertStringEndsWith('/api/v1/bank-accounts/bnkac_7Kq2mX9pL4/', $client->lastRequest()->url);
+    }
+
+    /** Deprecated, kept so pre-2.0.0 code still runs: an int id still builds the path. */
+    public function testReadStillAcceptsAnIntegerId(): void
     {
         $client = (new MockHttpClient())->pushJson(200, self::record());
 
@@ -59,11 +69,34 @@ final class BankAccountsTest extends TransportTestCase
         self::assertStringEndsWith('/api/v1/bank-accounts/42/', $client->lastRequest()->url);
     }
 
+    public function testReadEscapesTheIdIntoThePath(): void
+    {
+        $client = (new MockHttpClient())->pushJson(200, self::record());
+
+        (new BankAccounts($this->transport($client)))->read('a/b');
+
+        self::assertStringEndsWith('/api/v1/bank-accounts/a%2Fb/', $client->lastRequest()->url);
+    }
+
+    public function testAnIntegerIdOnTheWireReadsAsItsString(): void
+    {
+        $client = (new MockHttpClient())->pushJson(200, ['id' => 42] + self::record());
+
+        self::assertSame('42', (new BankAccounts($this->transport($client)))->read(42)->id);
+    }
+
+    public function testThePublicIdDecodes(): void
+    {
+        $client = (new MockHttpClient())->pushJson(200, self::record());
+
+        self::assertSame('bnkac_7Kq2mX9pL4', (new BankAccounts($this->transport($client)))->read('bnkac_7Kq2mX9pL4')->id);
+    }
+
     public function testDecodesTheRecord(): void
     {
         $client = (new MockHttpClient())->pushJson(200, self::record());
 
-        $account = (new BankAccounts($this->transport($client)))->read(42);
+        $account = (new BankAccounts($this->transport($client)))->read('bnkac_7Kq2mX9pL4');
 
         self::assertSame(['****4521', '2026-07-03T10:15:00Z'], [$account->accountNumberMasked, $account->verifiedAt]);
     }
@@ -73,7 +106,7 @@ final class BankAccountsTest extends TransportTestCase
     {
         $client = (new MockHttpClient())->pushJson(200, self::record());
 
-        (new BankAccounts($this->transport($client)))->update(42, new BankAccountUpdateParams(code: 123456, branch: 'Lalitpur'));
+        (new BankAccounts($this->transport($client)))->update('bnkac_7Kq2mX9pL4', new BankAccountUpdateParams(code: 123456, branch: 'Lalitpur'));
 
         self::assertSame(['PATCH', ['code' => 123456, 'branch' => 'Lalitpur']], [$client->lastRequest()->method, self::decodeBody($client)]);
     }
@@ -82,7 +115,7 @@ final class BankAccountsTest extends TransportTestCase
     {
         $client = (new MockHttpClient())->pushJson(204, null);
 
-        (new BankAccounts($this->transport($client)))->delete(42);
+        (new BankAccounts($this->transport($client)))->delete('bnkac_7Kq2mX9pL4');
 
         self::assertSame('DELETE', $client->lastRequest()->method);
     }
@@ -91,11 +124,11 @@ final class BankAccountsTest extends TransportTestCase
     {
         $client = (new MockHttpClient())->pushJson(200, ['detail' => 'Verification code sent.']);
 
-        (new BankAccounts($this->transport($client)))->sendOtp(42);
+        (new BankAccounts($this->transport($client)))->sendOtp('bnkac_7Kq2mX9pL4');
 
         self::assertSame(
             [null, true],
-            [$client->lastRequest()->body, str_ends_with($client->lastRequest()->url, '/api/v1/bank-accounts/42/send-otp/')],
+            [$client->lastRequest()->body, str_ends_with($client->lastRequest()->url, '/api/v1/bank-accounts/bnkac_7Kq2mX9pL4/send-otp/')],
         );
     }
 
@@ -103,7 +136,7 @@ final class BankAccountsTest extends TransportTestCase
     {
         $client = (new MockHttpClient())->pushJson(200, ['detail' => 'Verification code sent.']);
 
-        self::assertSame('Verification code sent.', (new BankAccounts($this->transport($client)))->sendOtp(42)->detail);
+        self::assertSame('Verification code sent.', (new BankAccounts($this->transport($client)))->sendOtp('bnkac_7Kq2mX9pL4')->detail);
     }
 
     public function testTheBankAccountsResourceIsWiredOntoTheClient(): void
@@ -115,7 +148,7 @@ final class BankAccountsTest extends TransportTestCase
     private static function record(): array
     {
         return [
-            'id' => 42,
+            'id' => 'bnkac_7Kq2mX9pL4',
             'bank_name' => 'Nabil Bank',
             'account_name' => 'Himalayan Tea Pvt. Ltd.',
             'branch' => 'Kathmandu',

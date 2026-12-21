@@ -181,7 +181,10 @@ $event = json_decode($raw, true);
 http_response_code(200);
 ```
 
-See also [examples/webhook_handler.php](../examples/webhook_handler.php).
+See also [examples/webhook_handler.php](../examples/webhook_handler.php), which
+also dispatches on `WebhookEvent::parse($event['event'])` for the plan-change,
+`invoice.*` and KYC events. Serve it with
+`SUQO_WEBHOOK_SECRET=whsec_… php -S 127.0.0.1:8000 examples/webhook_handler.php`.
 
 ## Managing webhooks
 
@@ -194,9 +197,16 @@ An account may hold **one webhook per event**. The events are the cases of
 
 `checkout.succeeded`, `checkout.failed`, `subscription.status_changed`,
 `subscription.renewal_reminder`, `api_key.created`, `api_key.deleted`,
-`api_key.expiring_soon`, `api_key.expired`, `kyc.status_changed`.
+`api_key.expiring_soon`, `api_key.expired`, `kyc.status_changed`,
+`subscription.plan_changed`, `subscription.scheduled_change_cancelled`,
+`invoice.issued`, `invoice.paid`, `invoice.reminder`.
 
-Two of them carry bodies worth knowing:
+The `invoice.*` events cover fee invoices (see
+[fee-invoices.md](fee-invoices.md)): one issued, one paid, and a reminder for
+what is still owed. Swagger names them but documents no body; the bodies below
+come from the API's source and its sample deliveries.
+
+These carry bodies worth knowing:
 
 - **`kyc.status_changed`** fires each time the KYC of your account, or of a
   sub-seller you act for, is submitted, approved or rejected. Its body has
@@ -214,6 +224,33 @@ Two of them carry bodies worth knowing:
   `expiry`, `after_three_days` or `after_seven_days`) and `scheduled_at` (a
   date). It is delivered at least once, so key on `subscription_id` and
   `reminder_type`.
+- **`subscription.plan_changed`** fires on every plan switch, immediate or
+  scheduled. Its body has `subscription_id`, `previous_plan` and `new_plan`
+  (each `pbp_id`, `name`, `price` in whole NPR, `interval_type`,
+  `interval_count`, as `PlanSwitchPlan` reads them), `source` (the
+  `proration_mode` the change was requested with), `effective_date` (the real
+  switch time; for a paid upgrade, when it was paid), `credit_added` and
+  `credit_balance` (decimal strings) and `new_expiry_date`.
+- **`subscription.scheduled_change_cancelled`** fires when a change booked with
+  `next_billing_date` is dropped before it applies. Its body has
+  `subscription_id`, `reason` (`seller_cancelled` after
+  `subscriptions->cancelScheduledChange()`, `invalid_target`,
+  `subscription_ended` or `replaced_by_immediate_change`), `pbp_id` or
+  `custom` (the target, as on `ScheduledPlanChange`) and `effective_date`.
+- **`invoice.issued`** and **`invoice.paid`** fire when a fee invoice is
+  issued or paid. The body has `invoice_id` (the `SQ-FI-…` number, as
+  `FeeInvoice::$number`), `issuer` (`suqo`, or the issuing parent's `usr_…`
+  id), `account_id` (who owes it), `period` (`YYYY-MM`), `mode`, `amount` and
+  `paid_amount` (decimal strings), `status` (`open` or `paid`) and `paid_at`
+  (ISO 8601 in UTC, or null while open; `FeeInvoice::$paidAt` reads in Nepal
+  time, +05:45). It goes to the account that owes the invoice and, for an
+  invoice on a sub-seller link, to that link's parent too.
+- **`invoice.reminder`** goes out with SUQO's fee reminder email (two days
+  before the month ends, on the day, and three and seven days after). Its body
+  has `account_id`, `period` (`YYYY-MM`), `days_from_month_end` (negative
+  before the month ends), `overdue` (true once past it), `amount_due` (a
+  decimal string) and `invoice_ids`. Only the account that owes the fees gets
+  it, and only for SUQO's live-mode invoices, so it never fires on the sandbox.
 
 ```php
 use Suqo\Model\WebhookEvent;

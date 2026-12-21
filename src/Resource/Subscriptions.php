@@ -11,6 +11,7 @@ use Suqo\Model\CheckoutSession;
 use Suqo\Model\CreateSubscriptionResponse;
 use Suqo\Model\MessageResponse;
 use Suqo\Model\PlanChangeQuote;
+use Suqo\Model\RenewalCoveredByCredit;
 use Suqo\Model\Subscription;
 use Suqo\Model\SubscriptionPage;
 use Suqo\Pagination;
@@ -185,14 +186,23 @@ final class Subscriptions extends AbstractResource
      * cancelled or archived subscription, and a paid one-time purchase, cannot
      * be renewed.
      *
+     * When account credit pays the whole renewal the API opens no session and
+     * answers 200 instead of 201: this then returns a
+     * {@see RenewalCoveredByCredit}, with the details in `coveredByCredit`.
+     * There is nothing to pay; the subscription renews itself on
+     * `coveredByCredit->autoRenewsOn`. Check with `instanceof`. The two are
+     * told apart by the body's `code`, never by the status.
+     *
      * Note the route is the singular `/subscription/renew/`, and that the
      * subscription is named in the body rather than the path — so this takes the
      * id as a plain string, like {@see self::cancel()}, and not a params object.
      *
      * @throws \Suqo\Exception\SuqoError
      */
-    public function renew(string $subscriptionId, ?Cancellation $cancellation = null): CheckoutSession
-    {
+    public function renew(
+        string $subscriptionId,
+        ?Cancellation $cancellation = null,
+    ): CheckoutSession|RenewalCoveredByCredit {
         $response = $this->transport->request(
             'POST',
             Endpoints::SUBSCRIPTION_RENEW,
@@ -201,7 +211,11 @@ final class Subscriptions extends AbstractResource
             $cancellation,
         );
 
-        return CheckoutSession::fromWire($response->object());
+        $body = $response->object();
+
+        return ($body['code'] ?? null) === RenewalCoveredByCredit::CODE
+            ? RenewalCoveredByCredit::fromWire($body)
+            : CheckoutSession::fromWire($body);
     }
 
     /**
@@ -209,8 +223,16 @@ final class Subscriptions extends AbstractResource
      * another price would cost (upgrade) or how many days it would add
      * (downgrade). Changes nothing.
      *
-     * A plan that cannot change — same price, expired, unpaid, cancelled, or a
-     * change payment already pending — answers 422 with a `detail`.
+     * A plan that cannot change — same price, expired, unpaid, cancelled, a
+     * change payment already pending, or a change already scheduled — answers
+     * 422 with a `detail`. An invalid field answers 422 too, keyed on the field
+     * (`amount` under 50, an inline field beside a `pbp_id`). 422 has no
+     * dedicated mapping: it throws {@see \Suqo\Exception\SuqoError} with
+     * `status` 422, the message from `detail`, and the field-keyed body in
+     * `rawBody`.
+     *
+     * Pass `$params->withProrationMode(ProrationMode::NextBillingDate)` to
+     * quote a change booked for the current expiry instead.
      *
      * @param string $id The subscription UUID.
      *
@@ -239,6 +261,11 @@ final class Subscriptions extends AbstractResource
      * upgrade returns `checkoutUrl`: the plan switches once the buyer pays
      * there, and the link expires after 30 minutes. Not retried for you.
      *
+     * With `ProrationMode::NextBillingDate` nothing is charged: the change is
+     * booked for the current expiry and shows on the subscription as
+     * `scheduledChange`. Withdraw it with {@see self::cancelScheduledChange()}.
+     * Errors are as on {@see self::changePreview()}.
+     *
      * @param string $id The subscription UUID.
      *
      * @throws \Suqo\Exception\SuqoError
@@ -257,5 +284,31 @@ final class Subscriptions extends AbstractResource
         );
 
         return PlanChangeQuote::fromWire($response->object());
+    }
+
+    /**
+     * DELETE subscription scheduled-change — withdraw a plan change booked
+     * with `ProrationMode::NextBillingDate`. The subscription stays on its
+     * current plan and renews at its price; open renewal checkouts are expired.
+     *
+     * Answers 204 with no body, so there is nothing to return. No change
+     * scheduled throws {@see \Suqo\Exception\NotFoundError}. A change whose
+     * renewal was already paid at the new price (`scheduledChange->locked`)
+     * answers 422, which surfaces as a {@see \Suqo\Exception\SuqoError} with
+     * `status` 422 and the API's `detail` as its message.
+     *
+     * @param string $id The subscription UUID.
+     *
+     * @throws \Suqo\Exception\SuqoError
+     */
+    public function cancelScheduledChange(string $id, ?Cancellation $cancellation = null): void
+    {
+        $this->transport->request(
+            'DELETE',
+            Endpoints::subscriptionScheduledChange($id),
+            null,
+            [],
+            $cancellation,
+        );
     }
 }

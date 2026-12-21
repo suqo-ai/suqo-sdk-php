@@ -25,6 +25,8 @@ final class Subscription extends Model
         public readonly ?string $currentPeriodEnd,
         public readonly ?string $nextBillingCycle,
         public readonly ?string $createdAt,
+        public readonly ?ScheduledPlanChange $scheduledChange,
+        public readonly ?string $creditBalance,
         array $wire,
     ) {
         parent::__construct($wire);
@@ -35,6 +37,7 @@ final class Subscription extends Model
     {
         $client = Wire::object($wire, 'client');
         $product = Wire::object($wire, 'product');
+        $scheduled = Wire::object($wire, 'scheduled_change');
 
         return new self(
             Wire::nstr($wire, 'subscription_id'),
@@ -46,6 +49,8 @@ final class Subscription extends Model
             Wire::nstr($wire, 'current_period_end'),
             Wire::nstr($wire, 'next_billing_cycle'),
             Wire::nstr($wire, 'created_at'),
+            $scheduled === null ? null : ScheduledPlanChange::fromWire($scheduled),
+            Wire::decimal($wire, 'credit_balance'),
             $wire,
         );
     }
