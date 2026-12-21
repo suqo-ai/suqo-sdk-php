@@ -67,7 +67,7 @@ final class BankAccounts extends AbstractResource
      * GET one bank account.
      *
      * @param int|string $id The `bnkac_…` `id` from a list or create. An int
-     *                       is deprecated: it is kept so pre-1.4.0 code still
+     *                       is deprecated: it is kept so pre-2.0.0 code still
      *                       runs, but the API no longer knows integer ids.
      *
      * @throws \Suqo\Exception\SuqoError

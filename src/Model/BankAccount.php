@@ -8,7 +8,7 @@ namespace Suqo\Model;
  * One bank account payouts are paid to.
  *
  * `id` is the account's public id (`bnkac_…`), the value `bankAccounts->read()`
- * and the other id-taking calls expect. It was an integer before 1.4.0; an
+ * and the other id-taking calls expect. It was an integer before 2.0.0; an
  * integer still on the wire is read as its string form.
  * `accountNumberMasked` carries the full number while the account is
  * unverified, so it can be checked before verifying, and is masked

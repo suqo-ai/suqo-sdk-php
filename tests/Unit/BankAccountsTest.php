@@ -59,7 +59,7 @@ final class BankAccountsTest extends TransportTestCase
         self::assertStringEndsWith('/api/v1/bank-accounts/bnkac_7Kq2mX9pL4/', $client->lastRequest()->url);
     }
 
-    /** Deprecated, kept so pre-1.4.0 code still runs: an int id still builds the path. */
+    /** Deprecated, kept so pre-2.0.0 code still runs: an int id still builds the path. */
     public function testReadStillAcceptsAnIntegerId(): void
     {
         $client = (new MockHttpClient())->pushJson(200, self::record());

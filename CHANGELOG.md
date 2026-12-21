@@ -8,14 +8,13 @@ project follows [Semantic Versioning](https://semver.org/) as described in
 
 ## [Unreleased]
 
-A **MINOR** change under [VERSIONING.md](VERSIONING.md), with one exception
-decided by the maintainers: `BankAccount::$id` changes type (see Changed),
-which VERSIONING.md would count as breaking. It ships in this minor, as in the
-TypeScript SDK, because the API already stopped sending integer ids, so 1.3.x
-bank-account calls no longer reach an account. Catch-up sync with be-suqo
-`main` at `c6114be` (#1724, #1725, #1734, #1736, #1738, #1740). No other class,
-method, property type or exception parent moves. New model properties are
-nullable, and the one new input is a new method on `PlanChangeParams`.
+A **MAJOR** change under [VERSIONING.md](VERSIONING.md): `BankAccount::$id`
+changes type (see Changed), which is breaking. The API already stopped sending
+integer ids, so 1.3.x bank-account calls no longer reach an account; the
+TypeScript SDK makes the same change. Catch-up sync with be-suqo `main` at
+`c6114be` (#1724, #1725, #1734, #1736, #1738, #1740). Everything else is
+additive: no other class, method, property type or exception parent moves, and
+new model properties are nullable.
 
 ### Added
 
@@ -61,8 +60,9 @@ nullable, and the one new input is a new method on `PlanChangeParams`.
 
 ### Changed
 
-- Bank accounts are addressed by public id. `BankAccount::$id` is now a
-  `?string` holding the `bnkac_…` id (it was `?int`), and
+- **Breaking.** Bank accounts are addressed by public id.
+  `BankAccount::$id` is now a `?string` holding the `bnkac_…` id (it was
+  `?int`), and
   `bankAccounts->read()`, `update()`, `delete()` and `sendOtp()` and
   `Endpoints::bankAccountRead()`/`bankAccountSendOtp()` take `int|string`.
   Passing an `int` is deprecated: it still compiles, but the API no longer

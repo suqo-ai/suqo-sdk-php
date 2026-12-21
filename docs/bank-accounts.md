@@ -31,7 +31,7 @@ Every operation has a subcommand in the example. Ids are the `bnkac_…` strings
 `toArray()`.
 
 `id` is the account's public id, a `bnkac_…` string, like the prefixed ids
-elsewhere in the API. **Changed in 1.4.0:** it was an `?int` before, and the API
+elsewhere in the API. **Changed in 2.0.0:** it was an `?int` before, and the API
 no longer knows integer ids. `read()`, `update()`, `delete()` and `sendOtp()`
 take `int|string`: pass the `bnkac_…` id. An `int` is deprecated and still
 accepted only so code written for 1.3.x keeps compiling; it reaches no account.
