@@ -15,7 +15,14 @@ namespace Suqo\Model;
  * session existed, reachable through `$error->rawBody`.
  *
  * `lineItems` is kept exactly as it arrived — openapi declares the container
- * without describing its members, so there is nothing to type.
+ * without describing its members, so there is nothing to type. A renewal's
+ * items can carry `credit_balance`, `credit_applied` and `payable_amount`
+ * (decimal strings) when renewal credit pays part of it.
+ *
+ * `reason`, `proration` and `planSwitch` read as on
+ * {@see CheckoutSession}: why the session was opened (`new`, `renewal`,
+ * `plan_change` or `billing_fee`), and, for a plan change, its quote and the
+ * plans it switches between. Null on other sessions.
  *
  * Returned by {@see \Suqo\Resource\CheckoutSessions::read()}.
  */
@@ -35,6 +42,9 @@ final class CheckoutSessionDetail extends Model
         public readonly ?string $completedAt,
         public readonly ?bool $isExpired,
         array $wire,
+        public readonly ?string $reason = null,
+        public readonly ?CheckoutSessionProration $proration = null,
+        public readonly ?PlanSwitch $planSwitch = null,
     ) {
         parent::__construct($wire);
     }
@@ -56,6 +66,9 @@ final class CheckoutSessionDetail extends Model
             // drop it; nflexbool accepts both spellings.
             Wire::nflexbool($wire, 'is_expired'),
             $wire,
+            Wire::nstr($wire, 'reason'),
+            CheckoutSessionProration::fromWireKey($wire, 'proration'),
+            PlanSwitch::fromWireKey($wire, 'plan_switch'),
         );
     }
 }
