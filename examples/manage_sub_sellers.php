@@ -13,10 +13,11 @@ declare(strict_types=1);
  *   verify <consent_id> <code>             add it with the code it gave you
  *   resubmit-kyc <usr_id> <document>       send its KYC document again after a rejection
  *   act <usr_id>                           act as it: list its customers
- *   cut <usr_id>                           your cut on its BYOP payments
- *   set-cut <usr_id> <percent|fixed> <value>
- *                                          set that cut; the type must match its SUQO fee type
- *   clear-cut <usr_id>                     remove the cut
+ *   mdr <usr_id>                           your MDR on its BYOP payments
+ *   set-mdr <usr_id> [<percent|fixed>] <value>
+ *                                          set that MDR; the type must match its SUQO fee type.
+ *                                          Without a type only the value changes (a PATCH)
+ *   clear-mdr <usr_id>                     remove the MDR
  *
  * <document> is a path to a PDF, PNG, JPG or WEBP.
  *
@@ -27,20 +28,21 @@ declare(strict_types=1);
  * SUQO_API_KEY=su_test_key_… php examples/manage_sub_sellers.php verify con_… 482913
  * SUQO_API_KEY=su_test_key_… php examples/manage_sub_sellers.php resubmit-kyc usr_8c1d2e3f4 ./pan-clear.pdf
  * SUQO_API_KEY=su_test_key_… php examples/manage_sub_sellers.php act usr_8c1d2e3f4
- * SUQO_API_KEY=su_test_key_… php examples/manage_sub_sellers.php cut usr_8c1d2e3f4
- * SUQO_API_KEY=su_test_key_… php examples/manage_sub_sellers.php set-cut usr_8c1d2e3f4 percent 2.50
- * SUQO_API_KEY=su_test_key_… php examples/manage_sub_sellers.php clear-cut usr_8c1d2e3f4
+ * SUQO_API_KEY=su_test_key_… php examples/manage_sub_sellers.php mdr usr_8c1d2e3f4
+ * SUQO_API_KEY=su_test_key_… php examples/manage_sub_sellers.php set-mdr usr_8c1d2e3f4 percent 2.50
+ * SUQO_API_KEY=su_test_key_… php examples/manage_sub_sellers.php set-mdr usr_8c1d2e3f4 3.00
+ * SUQO_API_KEY=su_test_key_… php examples/manage_sub_sellers.php clear-mdr usr_8c1d2e3f4
  */
 
 require __DIR__ . '/../vendor/autoload.php';
 
 use Suqo\Exception\SuqoError;
 use Suqo\Model\SubSeller;
-use Suqo\Model\SubSellerCut;
+use Suqo\Model\SubSellerMdr;
 use Suqo\Model\SubSellerRegistration;
 use Suqo\Params\RegisterSubSellerParams;
 use Suqo\Params\ResubmitSubSellerKycParams;
-use Suqo\Params\SubSellerCutParams;
+use Suqo\Params\UpdateSubSellerMdrParams;
 use Suqo\Params\VerifySubSellerConsentParams;
 use Suqo\SuqoClient;
 
@@ -71,9 +73,9 @@ function show(SubSeller $sub): void
     }
 }
 
-function showCut(SubSellerCut $cut): void
+function showMdr(SubSellerMdr $mdr): void
 {
-    echo $cut->cutType === null ? 'no cut' : "{$cut->cutType} {$cut->cutValue}", PHP_EOL;
+    echo $mdr->mdrType === null ? 'no MDR' : "{$mdr->mdrType} {$mdr->mdrValue}", PHP_EOL;
 }
 
 $suqo = new SuqoClient();
@@ -152,28 +154,31 @@ try {
             }
             break;
 
-        case 'cut':
-            need($args, 1, 'cut <usr_id>');
+        case 'mdr':
+            need($args, 1, 'mdr <usr_id>');
 
-            showCut($suqo->subSellers->retrieveCut($args[0]));
+            showMdr($suqo->subSellers->retrieveMdr($args[0]));
             break;
 
-        case 'set-cut':
-            need($args, 3, 'set-cut <usr_id> <percent|fixed> <value>');
+        case 'set-mdr':
+            need($args, 2, 'set-mdr <usr_id> [<percent|fixed>] <value>');
 
-            // A PUT: type and value are always sent together. A percent cut is
-            // at most 100; a refusal is a ValidationError.
-            showCut($suqo->subSellers->updateCut($args[0], new SubSellerCutParams($args[1], $args[2])));
+            // A PATCH: only what you pass is sent. Setting an MDR from nothing
+            // needs both; a percent is at most 100. A refusal is a ValidationError.
+            $params = count($args) >= 3
+                ? new UpdateSubSellerMdrParams(mdrType: $args[1], mdrValue: $args[2])
+                : new UpdateSubSellerMdrParams(mdrValue: $args[1]);
+            showMdr($suqo->subSellers->updateMdr($args[0], $params));
             break;
 
-        case 'clear-cut':
-            need($args, 1, 'clear-cut <usr_id>');
+        case 'clear-mdr':
+            need($args, 1, 'clear-mdr <usr_id>');
 
-            showCut($suqo->subSellers->updateCut($args[0], SubSellerCutParams::clear()));
+            showMdr($suqo->subSellers->updateMdr($args[0], UpdateSubSellerMdrParams::clear()));
             break;
 
         default:
-            fwrite(STDERR, "unknown command {$command}: list, register, consent, verify, resubmit-kyc, act, cut, set-cut, clear-cut\n");
+            fwrite(STDERR, "unknown command {$command}: list, register, consent, verify, resubmit-kyc, act, mdr, set-mdr, clear-mdr\n");
             exit(2);
     }
 } catch (SuqoError $e) {

@@ -35,7 +35,7 @@ use Suqo\Params\CustomerUpdateParams;
 use Suqo\Params\PlanChangeParams;
 use Suqo\Params\RegisterSubSellerParams;
 use Suqo\Params\ResubmitSubSellerKycParams;
-use Suqo\Params\SubSellerCutParams;
+use Suqo\Params\UpdateSubSellerMdrParams;
 use Suqo\Params\UpdateNotificationSettingsParams;
 use Suqo\Params\VerifySubSellerConsentParams;
 use Suqo\Params\UpdateBillingCycleParams;
@@ -1054,7 +1054,7 @@ switch ($route) {
 
         redirect('/sub-sellers');
 
-    case 'POST /sub-sellers/cut':
+    case 'POST /sub-sellers/mdr':
         assertCsrf();
 
         $id = post('sub_seller_id');
@@ -1066,27 +1066,27 @@ switch ($route) {
 
         $action = post('action') ?? 'read';
 
-        // A PUT: type and value always go together; clear sends both null.
+        // A PATCH: a blank field is left out; clear sends both null.
         $params = match ($action) {
-            'clear' => SubSellerCutParams::clear(),
-            'update' => new SubSellerCutParams(post('cut_type'), post('cut_value')),
+            'clear' => UpdateSubSellerMdrParams::clear(),
+            'update' => new UpdateSubSellerMdrParams(post('mdr_type'), post('mdr_value')),
             default => null,
         };
 
-        [$cut, $error] = attempt(
+        [$mdr, $error] = attempt(
             static fn (SuqoClient $suqo) => $params === null
-                ? $suqo->subSellers->retrieveCut($id)
-                : $suqo->subSellers->updateCut($id, $params),
+                ? $suqo->subSellers->retrieveMdr($id)
+                : $suqo->subSellers->updateMdr($id, $params),
             asOwner: true,
         );
 
         if ($error !== null) {
             flash('error', describeError($error));
-        } elseif ($cut !== null) {
+        } elseif ($mdr !== null) {
             flash($params === null ? 'info' : 'ok', sprintf(
-                'Cut on %s: %s.%s',
+                'MDR on %s: %s.%s',
                 $id,
-                $cut->cutType === null ? 'none' : $cut->cutType . ' ' . ($cut->cutValue ?? '-'),
+                $mdr->mdrType === null ? 'none' : $mdr->mdrType . ' ' . ($mdr->mdrValue ?? '-'),
                 $params === null ? '' : ' Body sent: ' . json_encode($params->toWire()),
             ));
         }

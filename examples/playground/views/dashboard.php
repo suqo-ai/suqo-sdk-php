@@ -37,7 +37,7 @@ declare(strict_types=1);
         <tr><td><a href="/bank-accounts">Bank accounts</a></td><td class="num">bankAccounts-&gt;list() / create() / read() / sendOtp() / update() / delete()</td></tr>
         <tr><td><a href="/byop">BYOP</a></td><td class="num">byop-&gt;paymentMethods() / updateCredentials() / updateFee()</td></tr>
         <tr><td><a href="/subscriptions">Subscriptions</a> (one record)</td><td class="num">subscriptions-&gt;cancelScheduledChange(); changePreview() / change() with withProrationMode()</td></tr>
-        <tr><td><a href="/sub-sellers">Sub-sellers</a></td><td class="num">subSellers-&gt;autoPaging() / register() / requestConsent() / verifyConsent() / resubmitKyc() / retrieveCut() / updateCut(); withAccount()</td></tr>
+        <tr><td><a href="/sub-sellers">Sub-sellers</a></td><td class="num">subSellers-&gt;autoPaging() / register() / requestConsent() / verifyConsent() / resubmitKyc() / retrieveMdr() / updateMdr(); withAccount()</td></tr>
         <tr><td><a href="/notifications">Notifications</a></td><td class="num">notificationSettings-&gt;retrieve() / update() — while acting as a sub-seller</td></tr>
         <tr><td><a href="/account">Account</a></td><td class="num">accountDetails-&gt;retrieve() — your own, or the sub-seller you act as</td></tr>
         <tr><td><a href="/fee-invoices">Fee invoices</a></td><td class="num">feeInvoices-&gt;list()</td></tr>
