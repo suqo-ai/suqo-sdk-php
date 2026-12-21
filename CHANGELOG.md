@@ -45,7 +45,7 @@ nullable, and the one new input is a new method on `PlanChangeParams`.
   sub-seller's BYOP payments. `updateMdr()` is a partial update. Adds
   `SubSellerMdr` and `UpdateSubSellerMdrParams`.
 - `$suqo->accountDetails->retrieve()`: `GET /account/`, the account a client
-  runs as with its registration details. Adds `Account` and `KycDocumentLink`.
+  runs as with its registration details. Adds `AccountDetails` and `KycDocumentLink`.
 - `$suqo->feeInvoices`, `list` and `autoPaging`: `GET /fee-invoices/`. Adds
   `FeeInvoice`. Throws `SuqoConfigError` on a `withAccount()` client.
 - Five webhook events in `WebhookEvent`: `SubscriptionPlanChanged`,

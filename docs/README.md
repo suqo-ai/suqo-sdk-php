@@ -83,7 +83,7 @@ Everything callable, in one table.
 | `$suqo->subSellers->updateMdr(…)` | `SubSellerMdr` | [sub-sellers](sub-sellers.md#updatemdr) |
 | `$suqo->notificationSettings->retrieve(…)` | `NotificationSettings` | [notification-settings](notification-settings.md#retrieve) |
 | `$suqo->notificationSettings->update(…)` | `NotificationSettings` | [notification-settings](notification-settings.md#update) |
-| `$suqo->accountDetails->retrieve(…)` | `Account` | [account](account.md#retrieve) |
+| `$suqo->accountDetails->retrieve(…)` | `AccountDetails` | [account](account.md#retrieve) |
 | `$suqo->feeInvoices->list(…)` | `Page<FeeInvoice>` | [fee-invoices](fee-invoices.md#list) |
 | `$suqo->feeInvoices->autoPaging(…)` | `Generator<int, FeeInvoice>` | [fee-invoices](fee-invoices.md#autopaging) |
 | `PlanChangeParams::…->withProrationMode(…)` | `PlanChangeParams` | [models](models.md#planchangeparams) |

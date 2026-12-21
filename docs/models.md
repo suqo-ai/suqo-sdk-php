@@ -141,7 +141,7 @@ properties and `toArray()`.
 | `SubSeller` | `id` (a `usr_…` public id), `email`, `legalBusinessName`, `kyc` (`?SubSellerKyc`), `createdAt` |
 | `SubSellerKyc` | `status`, `rejectionReason` (plain text, only while `KYC_RE_VERIFICATION`), `resubmittedAt`, `verifiedAt` |
 | `SubSellerMdr` | `mdrType` (`percent` or `fixed`), `mdrValue` (decimal string); both `null` when no MDR is set |
-| `Account` | `id` (a `usr_…` public id), `email`, `legalBusinessName`, `kyc` (`?SubSellerKyc`), `createdAt`, `phone`, `contactPersonName`, `businessAddress`, `taxDocumentType`, `number`, `businessLogo` (a URL), `registrationDocument` (`?KycDocumentLink`) |
+| `AccountDetails` | `id` (a `usr_…` public id), `email`, `legalBusinessName`, `kyc` (`?SubSellerKyc`), `createdAt`, `phone`, `contactPersonName`, `businessAddress`, `taxDocumentType`, `number`, `businessLogo` (a URL), `registrationDocument` (`?KycDocumentLink`) |
 | `KycDocumentLink` | `url` (signed, expires), `contentType`, `fileName` |
 | `FeeInvoice` | `number`, `issuer` (a `usr_…` id, or `suqo`), `payer` (a `usr_…` id), `period` (`Y-m-d`), `mode` (`live` or `test`), `amount`, `paidAmount`, `paidAt`, `status` (`open` or `paid`) |
 | `SubSellerConsent` | `consentId` (a `con_…` id), `detail` (`string`, non-null) |

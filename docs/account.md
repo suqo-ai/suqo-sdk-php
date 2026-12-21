@@ -17,7 +17,7 @@ the `usr_…` id a `withAccount()` client is bound to.
 
 ## The record
 
-`Suqo\Model\Account` — the fields of a [`SubSeller`](sub-sellers.md#the-record)
+`Suqo\Model\AccountDetails` — the fields of a [`SubSeller`](sub-sellers.md#the-record)
 (`id`, `email`, `legalBusinessName`, `kyc`, `createdAt`), plus what was sent at
 registration: `phone`, `contactPersonName`, `businessAddress`,
 `taxDocumentType`, `number`, `businessLogo` (a URL, or `null`) and
@@ -31,7 +31,7 @@ again rather than storing it. `kyc` reads as on `subSellers->list()`, including
 ## `retrieve`
 
 ```php
-public function retrieve(?Cancellation $cancellation = null): Account
+public function retrieve(?Cancellation $cancellation = null): AccountDetails
 ```
 
 `GET /api/v1/account/`.
@@ -40,7 +40,7 @@ public function retrieve(?Cancellation $cancellation = null): Account
 | --- | --- | --- | --- |
 | `cancellation` | `?Cancellation` | `null` | See [http.md#cancellation](http.md#cancellation). |
 
-**Returns** `Suqo\Model\Account`.
+**Returns** `Suqo\Model\AccountDetails`.
 
 **Throws** `AuthenticationError` on 401. `PermissionDeniedError` on 403 when the
 `Suqo-Account` id names an account you don't act for. The call works whatever
