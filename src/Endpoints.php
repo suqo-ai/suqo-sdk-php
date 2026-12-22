@@ -91,6 +91,9 @@ final class Endpoints
     /** @var string Template; interpolate via {@see self::bankAccountSendOtp()}. */
     private const BANK_ACCOUNT_SEND_OTP = '/api/v1/bank-accounts/{id}/send-otp';
 
+    /** @var string Template; interpolate via {@see self::byopPaymentMethod()}. */
+    private const BYOP_PAYMENT_METHOD = '/api/v1/byop/payment-methods/{id}';
+
     /** @var string Template; interpolate via {@see self::byopCredentials()}. */
     private const BYOP_CREDENTIALS = '/api/v1/byop/credentials/{id}';
 
@@ -171,6 +174,11 @@ final class Endpoints
     public static function bankAccountSendOtp(int|string $id): string
     {
         return self::interpolate(self::BANK_ACCOUNT_SEND_OTP, (string) $id);
+    }
+
+    public static function byopPaymentMethod(string $paymentTypeId): string
+    {
+        return self::interpolate(self::BYOP_PAYMENT_METHOD, $paymentTypeId);
     }
 
     public static function byopCredentials(string $paymentTypeId): string
