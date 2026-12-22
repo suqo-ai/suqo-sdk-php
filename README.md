@@ -542,6 +542,7 @@ account to BYOP; until then the writes answer 403.
 ```php
 use Suqo\Params\ByopCredentialsParams;
 use Suqo\Params\ByopFeeParams;
+use Suqo\Params\UpdateByopPaymentMethodParams;
 
 foreach ($suqo->byop->paymentMethods() as $method) {
     echo $method->paymentType, ' ', $method->paymentTypeId,
@@ -556,6 +557,9 @@ $suqo->byop->updateCredentials($paymentTypeId, new ByopCredentialsParams([
 ]));
 
 $suqo->byop->updateFee($paymentTypeId, new ByopFeeParams('1.75'));   // null clears it
+
+// On at checkout; false turns it off. Credentials have to be saved first.
+$suqo->byop->updatePaymentMethod($paymentTypeId, new UpdateByopPaymentMethodParams(isActive: true));
 ```
 
 Credentials are checked against the gateway in the background — read
@@ -687,7 +691,7 @@ Fourteen runnable scripts in [examples/](examples/). Each takes the key from
 | [manage_webhooks.php](examples/manage_webhooks.php)         | Reads the signing secret, registers an endpoint for any event (optional 2nd argument), sends a test delivery, pauses it, deletes it. |
 | [manage_bank_account.php](examples/manage_bank_account.php) | One subcommand per bank-account route: `list`, `add`, `read`, `send-otp`, `verify` (with the emailed code) and `delete`, each taking the `bnkac_…` id. |
 | [request_payout.php](examples/request_payout.php)           | Requests a payout, reports why when it is refused, and lists past payouts.                                       |
-| [manage_byop.php](examples/manage_byop.php)                 | Lists payment methods with their BYOP state, and sets a processing fee on one.                                   |
+| [manage_byop.php](examples/manage_byop.php)                 | One subcommand per BYOP route: `list`, `turn-on` / `turn-off`, `set-credentials` (from a JSON file) and `set-fee` / `clear-fee`. |
 | [manage_sub_sellers.php](examples/manage_sub_sellers.php)   | One subcommand per sub-seller route: `list`, `register` (with its KYC document), `consent`, `verify`, `resubmit-kyc`, `act` to act as one, and `mdr` / `set-mdr` / `clear-mdr` for your MDR on its payments. |
 | [manage_notification_settings.php](examples/manage_notification_settings.php) | Reads, and turns on or off, a sub-seller's buyer email and SMS notices.                       |
 | [show_account.php](examples/show_account.php)               | Shows your own account, or a sub-seller's, with its registration details and KYC state.                          |
@@ -707,6 +711,7 @@ SUQO_API_KEY=su_test_key_… php examples/manage_subscription.php change 3fa85f6
 SUQO_API_KEY=su_test_key_… php examples/manage_sub_sellers.php set-mdr usr_8c1d2e3f4 percent 2.50
 SUQO_API_KEY=su_test_key_… php examples/show_account.php usr_8c1d2e3f4
 SUQO_API_KEY=su_test_key_… php examples/list_fee_invoices.php open
+SUQO_API_KEY=su_test_key_… php examples/manage_byop.php turn-on 0b7e4c2a-1f3d-4e5a-9b8c-7d6e5f4a3b2c
 SUQO_API_KEY=su_test_key_… php examples/manage_bank_account.php verify bnkac_7Kq2mX9pL4 123456
 SUQO_WEBHOOK_SECRET=whsec_… php -S 127.0.0.1:8000 examples/webhook_handler.php
 ```

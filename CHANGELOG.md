@@ -8,7 +8,28 @@ project follows [Semantic Versioning](https://semver.org/) as described in
 
 ## [Unreleased]
 
-_Nothing yet._
+Additive — a **MINOR** change under [VERSIONING.md](VERSIONING.md). Syncs the
+`/api/v1` change in be-suqo #1741, released to `main` by #1751 (`1957a64`). No
+existing class, method, property type or exception parent moves.
+
+### Added
+
+- `$suqo->byop->updatePaymentMethod($paymentTypeId, $params)`:
+  `PATCH /byop/payment-methods/{payment_method_id}/` turns one payment method on
+  or off at checkout and returns its updated `PaymentMethod`. The method keeps
+  its order. Turning it on before its credentials are saved, or turning off the
+  last one once you have a verified method, throws a `ValidationError` on
+  `is_active`. Adds `UpdateByopPaymentMethodParams`.
+- The playground's BYOP page gains a form that turns a method on or off.
+
+### Changed
+
+- `examples/manage_byop.php` is split into one subcommand per route: `list`,
+  `turn-on`, `turn-off`, `set-credentials`, `set-fee` and `clear-fee`. The old
+  `<payment_type_id> <percent>` arguments are now
+  `set-fee <payment_type_id> <percent>`.
+- `docs/byop.md` gives the rate limit the BYOP writes share: 10 a minute per
+  account by default.
 
 ## [2.0.0] - 2026-12-21
 
