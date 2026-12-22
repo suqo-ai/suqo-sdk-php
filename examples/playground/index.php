@@ -40,6 +40,7 @@ use Suqo\Params\UpdateSubSellerMdrParams;
 use Suqo\Params\UpdateNotificationSettingsParams;
 use Suqo\Params\VerifySubSellerConsentParams;
 use Suqo\Params\UpdateBillingCycleParams;
+use Suqo\Params\UpdateByopPaymentMethodParams;
 use Suqo\Params\WebhookParams;
 use Suqo\Params\WebhookUpdateParams;
 use Suqo\SuqoClient;
@@ -871,6 +872,30 @@ switch ($route) {
         view('byop', ['methods' => $methods ?? [], 'error' => $error]);
 
         // no break — view() exits.
+
+    case 'POST /byop/status':
+        assertCsrf();
+
+        $paymentTypeId = post('payment_type_id');
+        $isActive = post('is_active');
+
+        if ($paymentTypeId === null || !in_array($isActive, ['true', 'false'], true)) {
+            flash('error', 'Pick a payment method and whether to turn it on or off.');
+            redirect('/byop');
+        }
+
+        [$result, $error] = attempt(static fn (SuqoClient $suqo) => $suqo->byop->updatePaymentMethod(
+            $paymentTypeId,
+            new UpdateByopPaymentMethodParams(isActive: $isActive === 'true'),
+        ));
+
+        // A SuqoConfigError has already flashed; both are null then.
+        if ($error !== null) {
+            flash('error', describeError($error));
+        } elseif ($result !== null) {
+            flash('ok', sprintf('%s is now %s.', $result->alias ?? $result->paymentType ?? $paymentTypeId, $result->isActive ? 'on' : 'off'));
+        }
+        redirect('/byop');
 
     case 'POST /byop/credentials':
         assertCsrf();

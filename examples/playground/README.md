@@ -37,7 +37,7 @@ Stop it with Ctrl-C. Pick a different port by editing the command, not the code.
 | **Customers** (`/customers`) | `customers->list()`, `create()` (an upsert) and `update()`, with `null` vs `""` as a checkbox |
 | **Payouts** (`/payouts`) | `payouts->list()` page by page, `create()` (shows the refusal `code` on a 400), and `read()` by payout id |
 | **Bank accounts** (`/bank-accounts`) | `bankAccounts->list()`, `create()`, `read()`, `sendOtp()`, `update()` (verify with the emailed code, optionally editing) and `delete()` |
-| **BYOP** (`/byop`) | `byop->paymentMethods()`, `updateCredentials()` (fields as a JSON object) and `updateFee()` (blank clears it) |
+| **BYOP** (`/byop`) | `byop->paymentMethods()`, `updatePaymentMethod()` (turn a method on or off), `updateCredentials()` (fields as a JSON object) and `updateFee()` (blank clears it) |
 | **Sub-sellers** (`/sub-sellers`) | `subSellers->autoPaging()`, `register()` and `resubmitKyc()` with file uploads, `requestConsent()` then `verifyConsent()`, `retrieveMdr()` / `updateMdr()` (read, set or clear your MDR), and **Act as**, which is `withAccount()`. These calls always run as the key's own account (the SDK refuses them on a `withAccount()` client). |
 | **Notifications** (`/notifications`) | `notificationSettings->retrieve()` / `update()` for the sub-seller you act as |
 | **Account** (`/account`) | `accountDetails->retrieve()` — your own account, or the sub-seller you act as, with its registration details |
