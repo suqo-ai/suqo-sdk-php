@@ -544,6 +544,11 @@ letters); keep it a string so leading zeros survive.
 `code` (`int`, required, sent on every call) plus optional `bankName`,
 `accountName`, `accountNumber`, `branch` — only what you set is sent.
 
+### `UpdateByopPaymentMethodParams`
+
+`isActive` (`bool`, required, always sent) — `true` turns the method on at
+checkout, `false` turns it off.
+
 ### `ByopCredentialsParams`
 
 `fields` — an `array<string, mixed>` of the gateway's credential fields under
