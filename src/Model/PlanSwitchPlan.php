@@ -10,7 +10,9 @@ namespace Suqo\Model;
  * Carried by {@see PlanChangeQuote} (`currentPlan`, `newPlan`) and by
  * {@see PlanSwitch} on a plan-change checkout session.
  *
- * `pbpId` is null for an inline price. `price` is one period at checkout
+ * `name` is the product's name. `type` is the product's type, `simple` or
+ * `tiered`, and `planName` is set only on a `tiered` product. `pbpId`, `type`
+ * and `planName` are null for an inline price. `price` is one period at checkout
  * today, in whole NPR, with any offer applied and VAT included.
  * `intervalType` stays a string (`day`, `week`, `month`, `year`).
  */
@@ -24,6 +26,8 @@ final class PlanSwitchPlan extends Model
         public readonly ?string $intervalType,
         public readonly ?int $intervalCount,
         array $wire,
+        public readonly ?string $type = null,
+        public readonly ?string $planName = null,
     ) {
         parent::__construct($wire);
     }
@@ -38,6 +42,8 @@ final class PlanSwitchPlan extends Model
             Wire::nstr($wire, 'interval_type'),
             Wire::count($wire, 'interval_count'),
             $wire,
+            Wire::nstr($wire, 'type'),
+            Wire::nstr($wire, 'plan_name'),
         );
     }
 

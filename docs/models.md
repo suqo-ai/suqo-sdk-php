@@ -132,7 +132,7 @@ properties and `toArray()`.
 | `RenewalCoveredByCredit` | `code` (`covered_by_credit`, the `CODE` constant), `detail`, `coveredByCredit` (`?CoveredByCredit`). What `subscriptions->renew()` returns instead of a `CheckoutSession` when renewal credit pays it all |
 | `CheckoutSessionProration` | `type`, `basis`, `currentDailyRate`, `newDailyRate`, `remainingDays` / `amountDue` / `daysAdded` (`?int`), `creditAdded`, `newExpiryDate` |
 | `PlanSwitch` | `oldPlan`, `newPlan` (`?PlanSwitchPlan`) |
-| `PlanSwitchPlan` | `pbpId`, `name`, `price` (`?int`, whole NPR), `intervalType`, `intervalCount` (`?int`) |
+| `PlanSwitchPlan` | `pbpId`, `name` (the product's), `type` (`simple` or `tiered`), `planName` (`tiered` products only), `price` (`?int`, whole NPR), `intervalType`, `intervalCount` (`?int`) |
 | `CoveredByCredit` | `today`, `autoRenewsOn`, `coveredUntil`, `planName`, `intervalLabel`, `currency`, `renewalPrice`, `youPay`, `creditLeft` |
 | `CheckoutSessionDetail` | `publicId`, `lineItems` (`array`, as it arrived), `customerId`, `sellerDetails` (`?CheckoutSeller`), `returnUrl`, `expiresAt`, `completedAt`, `isExpired` (`?bool`), `reason`, `proration` (`?CheckoutSessionProration`), `planSwitch` (`?PlanSwitch`) |
 | `CheckoutSeller` | `id`, `phone`, `businessLogo`, `businessName` |

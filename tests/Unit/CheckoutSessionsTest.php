@@ -146,6 +146,15 @@ final class CheckoutSessionsTest extends TransportTestCase
         self::assertSame(['Basic', 'Pro'], [$detail->planSwitch?->oldPlan?->name, $detail->planSwitch?->newPlan?->name]);
     }
 
+    public function testReadDecodesThePlanTypeAndPlanName(): void
+    {
+        $client = (new MockHttpClient())->pushJson(200, self::planChangeDetail());
+
+        $detail = (new CheckoutSessions($this->transport($client)))->read('cks_3n9k2xQ7m');
+
+        self::assertSame(['tiered', 'Pro tier'], [$detail->planSwitch?->newPlan?->type, $detail->planSwitch?->newPlan?->planName]);
+    }
+
     public function testReadOfAnOrdinarySessionHasNoQuote(): void
     {
         $client = (new MockHttpClient())->pushJson(200, ['public_id' => 'cks_1', 'reason' => 'new', 'proration' => null, 'plan_switch' => null]);
@@ -175,7 +184,7 @@ final class CheckoutSessionsTest extends TransportTestCase
             ],
             'plan_switch' => [
                 'old_plan' => ['pbp_id' => 'pbp_basic', 'name' => 'Basic', 'price' => 999, 'interval_type' => 'month', 'interval_count' => 1],
-                'new_plan' => ['pbp_id' => 'pbp_pro', 'name' => 'Pro', 'price' => 1999, 'interval_type' => 'month', 'interval_count' => 1],
+                'new_plan' => ['pbp_id' => 'pbp_pro', 'name' => 'Pro', 'type' => 'tiered', 'plan_name' => 'Pro tier', 'price' => 1999, 'interval_type' => 'month', 'interval_count' => 1],
             ],
         ];
     }

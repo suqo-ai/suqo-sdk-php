@@ -226,8 +226,8 @@ These carry bodies worth knowing:
   `reminder_type`.
 - **`subscription.plan_changed`** fires on every plan switch, immediate or
   scheduled. Its body has `subscription_id`, `previous_plan` and `new_plan`
-  (each `pbp_id`, `name`, `price` in whole NPR, `interval_type`,
-  `interval_count`, as `PlanSwitchPlan` reads them), `source` (the
+  (each `pbp_id`, `name`, `type`, `plan_name`, `price` in whole NPR,
+  `interval_type`, `interval_count`, as `PlanSwitchPlan` reads them), `source` (the
   `proration_mode` the change was requested with), `effective_date` (the real
   switch time; for a paid upgrade, when it was paid), `credit_added` and
   `credit_balance` (decimal strings) and `new_expiry_date`.

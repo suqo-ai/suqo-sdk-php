@@ -349,6 +349,26 @@ final class SubscriptionsTest extends TransportTestCase
         self::assertSame(['Basic', 1999], [$quote->currentPlan?->name, $quote->newPlan?->price]);
     }
 
+    public function testAQuoteDecodesThePlanTypeAndPlanName(): void
+    {
+        $tiered = ['name' => 'Gym Membership', 'type' => 'tiered', 'plan_name' => 'Pro'] + self::plan('Pro', 1999);
+        $client = (new MockHttpClient())->pushJson(200, self::quote() + ['new_plan' => $tiered]);
+
+        $quote = (new Subscriptions($this->transport($client)))->changePreview(self::PLAN_CHANGE_ID, PlanChangeParams::billingPeriod('pbp_1'));
+
+        self::assertSame(['Gym Membership', 'tiered', 'Pro'], [$quote->newPlan?->name, $quote->newPlan?->type, $quote->newPlan?->planName]);
+    }
+
+    public function testAnInlinePriceHasNoPlanTypeOrPlanName(): void
+    {
+        $inline = ['pbp_id' => null, 'type' => null, 'plan_name' => null] + self::plan('Custom', 1999);
+        $client = (new MockHttpClient())->pushJson(200, self::quote() + ['new_plan' => $inline]);
+
+        $quote = (new Subscriptions($this->transport($client)))->changePreview(self::PLAN_CHANGE_ID, PlanChangeParams::billingPeriod('pbp_1'));
+
+        self::assertSame([null, null], [$quote->newPlan?->type, $quote->newPlan?->planName]);
+    }
+
     public function testAQuoteDecodesTheCreditAndEffectiveDate(): void
     {
         $client = (new MockHttpClient())->pushJson(200, self::quote() + self::quotePlans() + [
