@@ -525,7 +525,7 @@ The body of `subSellers->updateMdr()`. A `PATCH`, so only what you set is sent
 
 ```php
 new UpdateSubSellerMdrParams(
-    ?string $mdrType = null,    // percent or fixed — must match the sub-seller's SUQO fee type
+    ?string $mdrType = null,    // percent or fixed, whatever type the SUQO fee is
     ?string $mdrValue = null,   // decimal string, 0 or more; a percent is at most 100
     array $extra = [],
 );

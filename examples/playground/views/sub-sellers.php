@@ -142,7 +142,7 @@ $kycFields = static function (bool $required): string {
             <button class="ghost" type="submit" name="action" value="clear">Clear</button>
         </div>
     </form>
-    <p class="muted" style="margin-bottom:0">Your MDR (merchant discount rate) on that sub-seller's BYOP payments. A <code>PATCH</code>: a blank field is left out, and the saved MDR needs both set or both cleared. The type must match its SUQO fee type and a percent is at most 100. Needs a verified KYC on your account.</p>
+    <p class="muted" style="margin-bottom:0">Your MDR (merchant discount rate) on that sub-seller's BYOP payments. A <code>PATCH</code>: a blank field is left out, and the saved MDR needs both set or both cleared. The type can differ from its SUQO fee's, and a percent is at most 100. Changing the type doesn't convert the value, so send both. Needs a verified KYC on your account.</p>
 </div>
 
 <h2>Resubmit KYC <span class="muted">— <code>subSellers-&gt;resubmitKyc()</code>, multipart</span></h2>

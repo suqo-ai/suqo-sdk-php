@@ -10,8 +10,9 @@ namespace Suqo\Params;
  * A partial update: only what you set is sent, so null leaves a field as it
  * is. The saved MDR must end up with both fields set, or both null (no MDR):
  * to set one from nothing, send both; to remove it, use {@see self::clear()},
- * which sends both as null. `mdrType` is `percent` or `fixed` and must match
- * the SUQO fee type on that sub-seller; `mdrValue` is a decimal string (§9.1),
+ * which sends both as null. `mdrType` is `percent` or `fixed`, whatever type the
+ * SUQO fee is. Changing the type doesn't convert the value, so send both.
+ * `mdrValue` is a decimal string (§9.1),
  * 0 or more, and at most 100 for a percent.
  */
 final class UpdateSubSellerMdrParams

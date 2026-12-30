@@ -8,8 +8,8 @@ namespace Suqo\Model;
  * Your MDR (merchant discount rate) on one sub-seller's BYOP payments —
  * `GET`/`PATCH /sub-sellers/{user_public_id}/mdr/`.
  *
- * `mdrType` is `percent` or `fixed` (NPR per payment) and matches the SUQO fee
- * type on that sub-seller. `mdrValue` is a decimal string (§9.1). Both are null
+ * `mdrType` is `percent` or `fixed` (NPR per payment), whatever type the
+ * SUQO fee on that sub-seller is. `mdrValue` is a decimal string (§9.1). Both are null
  * when no MDR is set.
  */
 final class SubSellerMdr extends Model
