@@ -136,9 +136,9 @@ exactly like this.
 Two places where a 404 is routine rather than a mistake:
 
 - `checkoutSessions->read()` serves a session only while it is **open**. Once it
-  is paid, or once `expires_at` has passed, it answers 404 — and that body
-  carries the session's own `return_url` beside `detail` whenever the session
-  existed:
+  is paid, or once `expires_at` has passed, it answers 404. That body says which
+  in `code` (`already_paid`, `expired` or `not_found`), beside `completed_at` and
+  the session's own `return_url`, blank when no such session is yours:
 
   ```php
   $returnUrl = is_array($e->rawBody) ? ($e->rawBody['return_url'] ?? '') : '';

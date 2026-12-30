@@ -294,9 +294,9 @@ A change applies to later payments; fees already recorded keep their MDR.
 **Returns** the `SubSellerMdr` as saved.
 
 **Throws** `SuqoConfigError` before any request when `params` sets nothing.
-`ValidationError` on 400 — keyed on `mdr_value` for a negative value, or under `non_field_errors` for the pair and
-100% rules. Errors are otherwise as on [`retrieveMdr`](#retrievemdr). A write,
-so it is not retried.
+`ValidationError` on 400 — keyed on `mdr_value` for a negative value,
+or under `non_field_errors` for the pair and 100% rules. Errors are otherwise as
+on [`retrieveMdr`](#retrievemdr). A write, so it is not retried.
 
 ```php
 use Suqo\Params\UpdateSubSellerMdrParams;

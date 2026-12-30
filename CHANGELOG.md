@@ -9,7 +9,8 @@ project follows [Semantic Versioning](https://semver.org/) as described in
 ## [Unreleased]
 
 Additive — a **MINOR** change under [VERSIONING.md](VERSIONING.md). Syncs the
-`/api/v1` change in be-suqo #1741, released to `main` by #1751 (`1957a64`). No
+`/api/v1` change in be-suqo #1741, released to `main` by #1751 (`1957a64`), and
+the later ones up to `56aec5f` (#1757, #1758, #1786, #1787, #1793, #1828). No
 existing class, method, property type or exception parent moves.
 
 ### Added
@@ -21,6 +22,10 @@ existing class, method, property type or exception parent moves.
   last one once you have a verified method, throws a `ValidationError` on
   `is_active`. Adds `UpdateByopPaymentMethodParams`.
 - The playground's BYOP page gains a form that turns a method on or off.
+- `PlanSwitchPlan::$type` (`simple` or `tiered`) and `$planName` (set only on a
+  `tiered` product), on a plan-change quote and a plan-change checkout session.
+  `$name` is the product's name. The `subscription.plan_changed` webhook carries
+  the same two fields.
 
 ### Changed
 
@@ -30,6 +35,24 @@ existing class, method, property type or exception parent moves.
   `set-fee <payment_type_id> <percent>`.
 - `docs/byop.md` gives the rate limit the BYOP writes share: 10 a minute per
   account by default.
+- `checkoutSessions->read()` on a session that is no longer open: the 404's
+  `$error->rawBody` now also has `code` (`already_paid`, `expired` or
+  `not_found`) and `completed_at`, beside `return_url`.
+- An inline checkout item's `discountAmount` can't be negative, and `amount`
+  minus `discountAmount` must be at least 50. The API answers 400 otherwise.
+- A buyer can retry a checkout session until it is paid or expires, so
+  `checkout.succeeded` may follow a `checkout.failed` for the same session.
+- `subSellers->updateMdr()`: the API no longer requires `mdrType` to match the
+  sub-seller's SUQO fee type.
+- `examples/manage_notification_settings.php` and the playground's Notifications
+  page only change the email switch.
+
+### Deprecated
+
+- `NotificationSettings::$buyerSmsNotificationsEnabled` and the
+  `UpdateNotificationSettingsParams` argument of the same name. The API withdrew
+  the SMS switch: the property now reads `null`, and an update that sends it
+  succeeds and changes nothing. Both are removed in the next major.
 
 ## [2.0.0] - 2026-12-21
 
