@@ -628,9 +628,8 @@ _Full reference: [docs/notification-settings.md](docs/notification-settings.md).
 Runnable:
 [examples/manage_notification_settings.php](examples/manage_notification_settings.php)._
 
-Whether buyers of a sub-seller you act for get email and SMS notices from your
-integration. Both are on until changed, and they only exist on a
-`withAccount()` client.
+Whether buyers of a sub-seller you act for get email notices from your integration.
+It is on until changed, and only exists on a `withAccount()` client.
 
 ```php
 use Suqo\Params\UpdateNotificationSettingsParams;
@@ -638,7 +637,7 @@ use Suqo\Params\UpdateNotificationSettingsParams;
 $shop = $suqo->withAccount('usr_8c1d2e3f4');
 
 $shop->notificationSettings->update(new UpdateNotificationSettingsParams(
-    buyerSmsNotificationsEnabled: false,
+    buyerEmailNotificationsEnabled: false,
 ));
 
 echo $shop->notificationSettings->retrieve()->buyerEmailNotificationsEnabled ? 'email on' : 'email off';
@@ -693,7 +692,7 @@ Fourteen runnable scripts in [examples/](examples/). Each takes the key from
 | [request_payout.php](examples/request_payout.php)           | Requests a payout, reports why when it is refused, and lists past payouts.                                       |
 | [manage_byop.php](examples/manage_byop.php)                 | One subcommand per BYOP route: `list`, `turn-on` / `turn-off`, `set-credentials` (from a JSON file) and `set-fee` / `clear-fee`. |
 | [manage_sub_sellers.php](examples/manage_sub_sellers.php)   | One subcommand per sub-seller route: `list`, `register` (with its KYC document), `consent`, `verify`, `resubmit-kyc`, `act` to act as one, and `mdr` / `set-mdr` / `clear-mdr` for your MDR on its payments. |
-| [manage_notification_settings.php](examples/manage_notification_settings.php) | Reads, and turns on or off, a sub-seller's buyer email and SMS notices.                       |
+| [manage_notification_settings.php](examples/manage_notification_settings.php) | Reads, and turns on or off, a sub-seller's buyer email notices.                               |
 | [show_account.php](examples/show_account.php)               | Shows your own account, or a sub-seller's, with its registration details and KYC state.                          |
 | [list_fee_invoices.php](examples/list_fee_invoices.php)     | Lists your fee invoices, optionally only the open or paid ones.                                                  |
 
@@ -706,7 +705,7 @@ SUQO_API_KEY=su_test_key_… php examples/manage_webhooks.php https://example.co
 SUQO_API_KEY=su_test_key_… php examples/manage_sub_sellers.php register \
     tea@example.com ./pan.pdf "Himalayan Tea Pvt. Ltd." "Sita Sharma" "Ilam, Koshi" pan 123456789
 SUQO_API_KEY=su_test_key_… php examples/manage_sub_sellers.php act usr_8c1d2e3f4
-SUQO_API_KEY=su_test_key_… php examples/manage_notification_settings.php usr_8c1d2e3f4 sms off
+SUQO_API_KEY=su_test_key_… php examples/manage_notification_settings.php usr_8c1d2e3f4 email off
 SUQO_API_KEY=su_test_key_… php examples/manage_subscription.php change 3fa85f64-5717-4562-b3fc-2c963f66afa6 pbp_7a2e4c91b next
 SUQO_API_KEY=su_test_key_… php examples/manage_sub_sellers.php set-mdr usr_8c1d2e3f4 percent 2.50
 SUQO_API_KEY=su_test_key_… php examples/show_account.php usr_8c1d2e3f4

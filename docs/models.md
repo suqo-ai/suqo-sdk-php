@@ -147,7 +147,7 @@ properties and `toArray()`.
 | `FeeInvoice` | `number`, `issuer` (a `usr_…` id, or `suqo`), `payer` (a `usr_…` id), `period` (`Y-m-d`), `mode` (`live` or `test`), `amount`, `paidAmount`, `paidAt`, `status` (`open` or `paid`) |
 | `SubSellerConsent` | `consentId` (a `con_…` id), `detail` (`string`, non-null) |
 | `SubSellerRegistration` | `result` (`SubSellerRegistration::CREATED` or `::CONSENT_REQUESTED`, SDK values), `subSeller` (`?SubSeller`), `consentId`, `detail` |
-| `NotificationSettings` | `buyerEmailNotificationsEnabled`, `buyerSmsNotificationsEnabled` (`?bool`) |
+| `NotificationSettings` | `buyerEmailNotificationsEnabled` (`?bool`), `buyerSmsNotificationsEnabled` (deprecated, always `null`) |
 | `Payout` | `payoutId` (a `PYT-…` public id), `status`, `amount`, `providerCharge`, `suqoPlatformFee`, `smsCharge`, `netAmount`, `requestedDate`, `paidDate`, `receiptUrl` |
 | `BankAccount` | `id` (`?string`, a `bnkac_…` public id; an `?int` before 2.0.0), `bankName`, `accountName`, `branch`, `accountNumberMasked`, `verifiedAt`, `createdAt`, `updatedAt` |
 | `PaymentMethod` | `companyId`, `paymentTypeId`, `paymentType`, `alias`, `logo`, `order` (`?int`), `isActive` / `isConfigured` / `isVerified` (`?bool`), `fee` |
@@ -594,8 +594,8 @@ content type comes from the extension (`pdf`, `png`, `jpg`/`jpeg`, `webp`), else
 
 ### `UpdateNotificationSettingsParams`
 
-`buyerEmailNotificationsEnabled`, `buyerSmsNotificationsEnabled` (`?bool`). Only
-what you set is sent.
+`buyerEmailNotificationsEnabled` (`?bool`). Only what you set is sent.
+`buyerSmsNotificationsEnabled` is deprecated: the API ignores it.
 
 ### Inspecting what will be sent
 

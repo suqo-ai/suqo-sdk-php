@@ -1156,10 +1156,9 @@ switch ($route) {
     case 'POST /notifications':
         assertCsrf();
 
-        // Both switches are sent: an unticked box is an explicit false.
+        // Always sent: an unticked box is an explicit false.
         $params = new UpdateNotificationSettingsParams(
             buyerEmailNotificationsEnabled: post('buyer_email') === '1',
-            buyerSmsNotificationsEnabled: post('buyer_sms') === '1',
         );
 
         [$settings, $error] = attempt(static fn (SuqoClient $suqo) => $suqo->notificationSettings->update($params));

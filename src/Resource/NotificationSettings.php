@@ -19,7 +19,7 @@ use Suqo\Params\UpdateNotificationSettingsParams;
 final class NotificationSettings extends AbstractResource
 {
     /**
-     * GET configurations/notifications. Created on first read, both on.
+     * GET configurations/notifications. Created on first read, switched on.
      *
      * @throws \Suqo\Exception\SuqoError
      */
