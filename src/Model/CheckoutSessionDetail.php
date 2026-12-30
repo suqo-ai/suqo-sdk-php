@@ -11,8 +11,9 @@ namespace Suqo\Model;
  * A session is served only while it is open: once it is paid, or once
  * `expiresAt` has passed, the endpoint answers 404 rather than returning the
  * record, and so does an unknown id or one belonging to another account. That
- * 404 carries the session's own `return_url` beside its `detail` when the
- * session existed, reachable through `$error->rawBody`.
+ * 404's `$error->rawBody` says which through its `code` (`already_paid`,
+ * `expired` or `not_found`), with `completed_at` and the session's own
+ * `return_url`.
  *
  * `lineItems` is kept exactly as it arrived — openapi declares the container
  * without describing its members, so there is nothing to type. A renewal's

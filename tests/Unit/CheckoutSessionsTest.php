@@ -233,31 +233,50 @@ final class CheckoutSessionsTest extends TransportTestCase
     }
 
     /**
-     * A paid or expired session answers 404 and carries its own `return_url`
-     * beside the message, so the caller can still send the buyer onwards.
+     * A paid or expired session answers 404. `code` says which, and the body
+     * carries the session's own `return_url`, so the caller can still send the
+     * buyer onwards.
      */
-    public function testAnExpiredSessionRaisesNotFoundCarryingTheReturnUrl(): void
+    public function testAPaidSessionRaisesNotFoundCarryingItsCodeAndReturnUrl(): void
     {
-        $client = (new MockHttpClient())->pushJson(404, [
+        $body = [
             'detail' => 'This checkout link is no longer valid. Please start a new checkout to continue.',
+            'code' => 'already_paid',
+            'completed_at' => '2026-12-29T10:32:00+05:45',
             'return_url' => 'https://partner.example.com/orders/1234',
-        ]);
+        ];
+        $client = (new MockHttpClient())->pushJson(404, $body);
 
         try {
             (new CheckoutSessions($this->transport($client)))->read('cks_3n9k2xQ7m');
             self::fail('Expected a NotFoundError.');
         } catch (NotFoundError $error) {
             // The `detail` arm of the mapper wants a single-key body, so this
-            // two-key one classifies as field-shaped — but the message is still
+            // longer one classifies as field-shaped — but the message is still
             // the detail sentence, and the whole body survives on rawBody under
             // its wire names.
             self::assertStringContainsString('no longer valid', $error->getMessage());
-            self::assertSame([
-                'detail' => 'This checkout link is no longer valid. Please start a new checkout to continue.',
-                'return_url' => 'https://partner.example.com/orders/1234',
-            ], $error->rawBody);
+            self::assertSame($body, $error->rawBody);
             // fieldErrors is attached only on a 400.
             self::assertSame([], $error->fieldErrors);
+        }
+    }
+
+    /** `completed_at` is null and `return_url` blank when there is nothing to report. */
+    public function testAnUnknownSessionRaisesNotFoundWithANullCompletedAt(): void
+    {
+        $body = [
+            'detail' => 'This checkout link is no longer valid. Please start a new checkout to continue.',
+            'code' => 'not_found',
+            'completed_at' => null,
+            'return_url' => '',
+        ];
+
+        try {
+            (new CheckoutSessions($this->transport((new MockHttpClient())->pushJson(404, $body))))->read('cks_nope');
+            self::fail('Expected a NotFoundError.');
+        } catch (NotFoundError $error) {
+            self::assertSame([$body['detail'], $body], [$error->getMessage(), $error->rawBody]);
         }
     }
 

@@ -80,9 +80,12 @@ try {
     fwrite(STDERR, sprintf("rate limited; retry in %.0fs\n", $e->retryAfter ?? 1.0));
     exit(1);
 } catch (NotFoundError $e) {
-    $returnUrl = is_array($e->rawBody) ? ($e->rawBody['return_url'] ?? '') : '';
+    // code: already_paid, expired or not_found.
+    $body = is_array($e->rawBody) ? $e->rawBody : [];
+    $code = $body['code'] ?? null;
+    $returnUrl = $body['return_url'] ?? '';
 
-    fwrite(STDERR, sprintf("session no longer open: %s\n", $e->getMessage()));
+    fwrite(STDERR, sprintf("session no longer open (%s): %s\n", is_string($code) ? $code : '-', $e->getMessage()));
 
     if (is_string($returnUrl) && $returnUrl !== '') {
         fwrite(STDERR, sprintf("send the buyer back to: %s\n", $returnUrl));

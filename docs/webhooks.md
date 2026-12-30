@@ -224,6 +224,9 @@ These carry bodies worth knowing:
   `expiry`, `after_three_days` or `after_seven_days`) and `scheduled_at` (a
   date). It is delivered at least once, so key on `subscription_id` and
   `reminder_type`.
+- **`checkout.failed`** reports one failed attempt, not the end of the session. The
+  buyer can retry the same checkout until it is paid or expires, so
+  `checkout.succeeded` may still follow for the same `session_id`.
 - **`subscription.plan_changed`** fires on every plan switch, immediate or
   scheduled. Its body has `subscription_id`, `previous_plan` and `new_plan`
   (each `pbp_id`, `name`, `type`, `plan_name`, `price` in whole NPR,
