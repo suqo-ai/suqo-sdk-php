@@ -8,6 +8,10 @@ project follows [Semantic Versioning](https://semver.org/) as described in
 
 ## [Unreleased]
 
+_Nothing yet._
+
+## [2.1.0] - 2026-12-31
+
 Additive — a **MINOR** change under [VERSIONING.md](VERSIONING.md). Syncs the
 `/api/v1` change in be-suqo #1741, released to `main` by #1751 (`1957a64`), and
 the later ones up to `56aec5f` (#1756, #1757, #1758, #1786, #1787, #1793, #1828). No
