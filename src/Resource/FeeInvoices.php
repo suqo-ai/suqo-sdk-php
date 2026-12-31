@@ -23,7 +23,7 @@ use Suqo\Pagination;
 final class FeeInvoices extends AbstractResource
 {
     /**
-     * GET fee-invoices — newest period first.
+     * GET fees/invoices — newest period first.
      *
      * @return Page<FeeInvoice>
      *

@@ -10,7 +10,7 @@ project follows [Semantic Versioning](https://semver.org/) as described in
 
 Additive — a **MINOR** change under [VERSIONING.md](VERSIONING.md). Syncs the
 `/api/v1` change in be-suqo #1741, released to `main` by #1751 (`1957a64`), and
-the later ones up to `56aec5f` (#1757, #1758, #1786, #1787, #1793, #1828). No
+the later ones up to `56aec5f` (#1756, #1757, #1758, #1786, #1787, #1793, #1828). No
 existing class, method, property type or exception parent moves.
 
 ### Added
@@ -46,6 +46,17 @@ existing class, method, property type or exception parent moves.
   sub-seller's SUQO fee type.
 - `examples/manage_notification_settings.php` and the playground's Notifications
   page only change the email switch.
+
+### Fixed
+
+- `feeInvoices->list()` and `autoPaging()` call `GET /fees/invoices/`, where the
+  API moved the route in December 2026. On 2.0.0 they throw `NotFoundError`, so
+  **upgrade if you list fee invoices**. Your code doesn't change.
+- `docs/webhooks.md`: `invoice.reminder` goes out on the 1st, 4th and 8th of the
+  month, for unpaid invoices only, and SUQO's invoice for fees a parent collects
+  goes to that parent only.
+- `docs/errors.md` lists every call with a default rate limit. The docs called
+  `checkoutSessions->create()` the only one.
 
 ### Deprecated
 

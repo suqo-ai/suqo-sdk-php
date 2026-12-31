@@ -532,7 +532,7 @@ enforced by `composer invariants`. Private constructor; constants and one method
 | `Endpoints::SUB_SELLER_REGISTRATION` | `/api/v1/sub-sellers/registration` |
 | `Endpoints::NOTIFICATION_SETTINGS` | `/api/v1/configurations/notifications` |
 | `Endpoints::ACCOUNT` | `/api/v1/account` |
-| `Endpoints::FEE_INVOICES` | `/api/v1/fee-invoices` |
+| `Endpoints::FEE_INVOICES` | `/api/v1/fees/invoices` |
 
 Path templates are interpolated by one static method each, with the id
 `rawurlencode`d — among them `Endpoints::subscriptionScheduledChange($id)`

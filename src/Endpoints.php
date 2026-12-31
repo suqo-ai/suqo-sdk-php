@@ -50,7 +50,7 @@ final class Endpoints
     /** The account the request runs as: the key's own, or the acting sub-seller's. */
     public const ACCOUNT = '/api/v1/account';
 
-    public const FEE_INVOICES = '/api/v1/fee-invoices';
+    public const FEE_INVOICES = '/api/v1/fees/invoices';
 
     /** @var string Template; interpolate via {@see self::customerRead()}. */
     private const CUSTOMER_READ = '/api/v1/customers/{id}';

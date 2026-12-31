@@ -28,7 +28,7 @@ The `invoice.issued`, `invoice.paid` and `invoice.reminder`
 | `payer` | The `usr_…` id of the account that pays it. |
 | `period` | `Y-m-d`. |
 | `mode` | `live` or `test`. |
-| `amount` / `paidAmount` | Decimal strings, three places. |
+| `amount` / `paidAmount` | Decimal strings, three places. An invoice from a parent to its sub-seller covers the platform fee plus the parent's MDR; SUQO then invoices the parent for the platform fee. |
 | `paidAt` | Set once paid. |
 | `status` | `open` or `paid`. |
 
@@ -44,7 +44,9 @@ public function list(
 ): Page
 ```
 
-`GET /api/v1/fee-invoices/` — one page, newest period first.
+`GET /api/v1/fees/invoices/` — one page, newest period first. The API moved it
+here from `/fee-invoices/` in December 2026, so on 2.0.0 this call and
+`autoPaging` throw `NotFoundError`. Upgrade to 2.1.0; your code doesn't change.
 
 | Parameter | Type | Default | Notes |
 | --- | --- | --- | --- |
