@@ -4,16 +4,20 @@ declare(strict_types=1);
 
 namespace Suqo\Tests\Unit;
 
+use Suqo\Exception\NotFoundError;
 use Suqo\Exception\PermissionDeniedError;
+use Suqo\Exception\RateLimitError;
+use Suqo\Exception\ValidationError;
 use Suqo\Params\ByopCredentialsParams;
 use Suqo\Params\ByopFeeParams;
+use Suqo\Params\UpdateByopPaymentMethodParams;
 use Suqo\Resource\Byop;
 use Suqo\SuqoClient;
 use Suqo\Tests\Support\MockHttpClient;
 use Suqo\Tests\Support\TransportTestCase;
 
 /**
- * BYOP — `paymentMethods`, `updateCredentials`, `updateFee`.
+ * BYOP — `paymentMethods`, `updatePaymentMethod`, `updateCredentials`, `updateFee`.
  */
 final class ByopTest extends TransportTestCase
 {
@@ -53,6 +57,93 @@ final class ByopTest extends TransportTestCase
         $method = (new Byop($this->transport($client)))->paymentMethods()[0];
 
         self::assertSame(['1.75', true, null], [$method->fee, $method->isConfigured, $method->isVerified]);
+    }
+
+    public function testUpdatePaymentMethodPatchesItsRoute(): void
+    {
+        $client = (new MockHttpClient())->pushJson(200, self::method());
+
+        (new Byop($this->transport($client)))->updatePaymentMethod(self::METHOD, new UpdateByopPaymentMethodParams(true));
+
+        self::assertSame(
+            ['PATCH', true],
+            [$client->lastRequest()->method, str_ends_with($client->lastRequest()->url, '/api/v1/byop/payment-methods/' . self::METHOD . '/')],
+        );
+    }
+
+    public function testUpdatePaymentMethodSendsTrueToTurnItOn(): void
+    {
+        $client = (new MockHttpClient())->pushJson(200, self::method());
+
+        (new Byop($this->transport($client)))->updatePaymentMethod(self::METHOD, new UpdateByopPaymentMethodParams(isActive: true));
+
+        self::assertSame('{"is_active":true}', $client->lastRequest()->body);
+    }
+
+    /** false is a value to send, not an unset field to drop. */
+    public function testUpdatePaymentMethodSendsFalseToTurnItOff(): void
+    {
+        $client = (new MockHttpClient())->pushJson(200, self::method());
+
+        (new Byop($this->transport($client)))->updatePaymentMethod(self::METHOD, new UpdateByopPaymentMethodParams(isActive: false));
+
+        self::assertSame('{"is_active":false}', $client->lastRequest()->body);
+    }
+
+    public function testUpdatePaymentMethodMergesExtraUnderWireNames(): void
+    {
+        $params = new UpdateByopPaymentMethodParams(true, ['future_field' => 1]);
+
+        self::assertSame(['is_active' => true, 'future_field' => 1], $params->toWire());
+    }
+
+    public function testUpdatePaymentMethodReturnsTheUpdatedRow(): void
+    {
+        $client = (new MockHttpClient())->pushJson(200, ['is_active' => false] + self::method());
+
+        $method = (new Byop($this->transport($client)))->updatePaymentMethod(self::METHOD, new UpdateByopPaymentMethodParams(false));
+
+        self::assertSame([self::METHOD, false, 1], [$method->paymentTypeId, $method->isActive, $method->order]);
+    }
+
+    /** Both refusals — no credentials yet, or no method left on — sit on `is_active`. */
+    public function testARefusedTurnOnIsAFieldError(): void
+    {
+        $client = (new MockHttpClient())->pushJson(400, ['is_active' => ['Configure eSewa before turning it on.']]);
+
+        try {
+            (new Byop($this->transport($client)))->updatePaymentMethod(self::METHOD, new UpdateByopPaymentMethodParams(true));
+            self::fail('expected a ValidationError');
+        } catch (ValidationError $e) {
+            self::assertSame(['is_active' => ['Configure eSewa before turning it on.']], $e->fieldErrors);
+        }
+    }
+
+    public function testUpdatePaymentMethodOffByopIsPermissionDenied(): void
+    {
+        $client = (new MockHttpClient())->pushJson(403, ['detail' => "Your own payment account isn't enabled."]);
+
+        $this->expectException(PermissionDeniedError::class);
+
+        (new Byop($this->transport($client)))->updatePaymentMethod(self::METHOD, new UpdateByopPaymentMethodParams(true));
+    }
+
+    public function testUpdatePaymentMethodOnAnUnknownIdIsNotFound(): void
+    {
+        $client = (new MockHttpClient())->pushJson(404, ['detail' => 'Not found.']);
+
+        $this->expectException(NotFoundError::class);
+
+        (new Byop($this->transport($client)))->updatePaymentMethod(self::METHOD, new UpdateByopPaymentMethodParams(true));
+    }
+
+    public function testUpdatePaymentMethodOverTheLimitIsRateLimited(): void
+    {
+        $client = (new MockHttpClient())->pushJson(429, ['detail' => 'Request was throttled. Expected available in 41 seconds.']);
+
+        $this->expectException(RateLimitError::class);
+
+        (new Byop($this->transport($client)))->updatePaymentMethod(self::METHOD, new UpdateByopPaymentMethodParams(true));
     }
 
     public function testUpdateCredentialsSendsTheFieldsVerbatim(): void

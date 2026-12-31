@@ -24,13 +24,13 @@ final class NotificationSettingsTest extends TransportTestCase
         self::assertStringEndsWith('/api/v1/configurations/notifications/', $client->lastRequest()->url);
     }
 
-    public function testRetrieveDecodesBothSwitches(): void
+    public function testTheWithdrawnSmsSwitchReadsNull(): void
     {
-        $client = (new MockHttpClient())->pushJson(200, self::record(sms: false));
+        $client = (new MockHttpClient())->pushJson(200, self::record());
 
         $settings = (new NotificationSettings($this->transport($client)))->retrieve();
 
-        self::assertSame([true, false], [$settings->buyerEmailNotificationsEnabled, $settings->buyerSmsNotificationsEnabled]);
+        self::assertSame([true, null], [$settings->buyerEmailNotificationsEnabled, $settings->buyerSmsNotificationsEnabled]);
     }
 
     public function testUpdateIsAPatch(): void
@@ -43,6 +43,16 @@ final class NotificationSettingsTest extends TransportTestCase
     }
 
     public function testUpdateSendsOnlyTheSwitchesSet(): void
+    {
+        $client = (new MockHttpClient())->pushJson(200, self::record(email: false));
+
+        (new NotificationSettings($this->transport($client)))->update(new UpdateNotificationSettingsParams(buyerEmailNotificationsEnabled: false));
+
+        self::assertSame('{"buyer_email_notifications_enabled":false}', $client->lastRequest()->body);
+    }
+
+    /** Deprecated, but left working until the next major: the field still goes out. */
+    public function testTheDeprecatedSmsSwitchIsStillSent(): void
     {
         $client = (new MockHttpClient())->pushJson(200, self::record());
 
@@ -60,8 +70,8 @@ final class NotificationSettingsTest extends TransportTestCase
     }
 
     /** @return array<string, bool> */
-    private static function record(bool $email = true, bool $sms = true): array
+    private static function record(bool $email = true): array
     {
-        return ['buyer_email_notifications_enabled' => $email, 'buyer_sms_notifications_enabled' => $sms];
+        return ['buyer_email_notifications_enabled' => $email];
     }
 }

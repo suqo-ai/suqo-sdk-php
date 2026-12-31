@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Suqo\Model;
 
 /**
- * One fee invoice — `GET /fee-invoices/`: an invoice you issued to one of
+ * One fee invoice — `GET /fees/invoices/`: an invoice you issued to one of
  * your sub-sellers, or one SUQO issued on your links.
  *
  * `issuer` is the issuing account's `usr_…` id, or the literal `suqo`.

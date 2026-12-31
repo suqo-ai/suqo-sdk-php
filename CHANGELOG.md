@@ -8,7 +8,62 @@ project follows [Semantic Versioning](https://semver.org/) as described in
 
 ## [Unreleased]
 
-_Nothing yet._
+Additive — a **MINOR** change under [VERSIONING.md](VERSIONING.md). Syncs the
+`/api/v1` change in be-suqo #1741, released to `main` by #1751 (`1957a64`), and
+the later ones up to `56aec5f` (#1756, #1757, #1758, #1786, #1787, #1793, #1828). No
+existing class, method, property type or exception parent moves.
+
+### Added
+
+- `$suqo->byop->updatePaymentMethod($paymentTypeId, $params)`:
+  `PATCH /byop/payment-methods/{payment_method_id}/` turns one payment method on
+  or off at checkout and returns its updated `PaymentMethod`. The method keeps
+  its order. Turning it on before its credentials are saved, or turning off the
+  last one once you have a verified method, throws a `ValidationError` on
+  `is_active`. Adds `UpdateByopPaymentMethodParams`.
+- The playground's BYOP page gains a form that turns a method on or off.
+- `PlanSwitchPlan::$type` (`simple` or `tiered`) and `$planName` (set only on a
+  `tiered` product), on a plan-change quote and a plan-change checkout session.
+  `$name` is the product's name. The `subscription.plan_changed` webhook carries
+  the same two fields.
+
+### Changed
+
+- `examples/manage_byop.php` is split into one subcommand per route: `list`,
+  `turn-on`, `turn-off`, `set-credentials`, `set-fee` and `clear-fee`. The old
+  `<payment_type_id> <percent>` arguments are now
+  `set-fee <payment_type_id> <percent>`.
+- `docs/byop.md` gives the rate limit the BYOP writes share: 10 a minute per
+  account by default.
+- `checkoutSessions->read()` on a session that is no longer open: the 404's
+  `$error->rawBody` now also has `code` (`already_paid`, `expired` or
+  `not_found`) and `completed_at`, beside `return_url`.
+- An inline checkout item's `discountAmount` can't be negative, and `amount`
+  minus `discountAmount` must be at least 50. The API answers 400 otherwise.
+- A buyer can retry a checkout session until it is paid or expires, so
+  `checkout.succeeded` may follow a `checkout.failed` for the same session.
+- `subSellers->updateMdr()`: the API no longer requires `mdrType` to match the
+  sub-seller's SUQO fee type.
+- `examples/manage_notification_settings.php` and the playground's Notifications
+  page only change the email switch.
+
+### Fixed
+
+- `feeInvoices->list()` and `autoPaging()` call `GET /fees/invoices/`, where the
+  API moved the route in December 2026. On 2.0.0 they throw `NotFoundError`, so
+  **upgrade if you list fee invoices**. Your code doesn't change.
+- `docs/webhooks.md`: `invoice.reminder` goes out on the 1st, 4th and 8th of the
+  month, for unpaid invoices only, and SUQO's invoice for fees a parent collects
+  goes to that parent only.
+- `docs/errors.md` lists every call with a default rate limit. The docs called
+  `checkoutSessions->create()` the only one.
+
+### Deprecated
+
+- `NotificationSettings::$buyerSmsNotificationsEnabled` and the
+  `UpdateNotificationSettingsParams` argument of the same name. The API withdrew
+  the SMS switch: the property now reads `null`, and an update that sends it
+  succeeds and changes nothing. Both are removed in the next major.
 
 ## [2.0.0] - 2026-12-21
 

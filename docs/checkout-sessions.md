@@ -78,7 +78,9 @@ CheckoutItem::inline(
 
 `intervalCount` is bounded per unit: 1–1095 for `day`, 1–156 for `week`, 1–36
 for `month`, 1–3 for `year`, and exactly `0` for `one_time`. `intervalType`
-accepts a `Suqo\IntervalType` case or a raw string.
+accepts a `Suqo\IntervalType` case or a raw string. `amount` is at least 50 (NPR);
+`discountAmount` can't be negative, and `amount` minus `discountAmount` must be
+at least 50 too, or the API answers 400.
 
 Each item's price is **snapshotted when the session opens**, so a plan edited
 afterwards cannot change what the buyer already saw. If two items resolve to the
@@ -93,9 +95,10 @@ same product — through different `pbp_id`s, say — only the last one is kept.
 
 The SDK sends `customer_id` only when you set it.
 
-### This is the one rate-limited endpoint
+### It is rate limited
 
-20 sessions a minute per account by default. Over that, the API answers 429 and
+20 a minute per account by default, shared with `subscriptions->renew()`. Other
+writes have their own limits: see [errors.md](errors.md#ratelimiterror--429). Over that, the API answers 429 and
 the SDK raises `RateLimitError` with `retryAfter` set from the response header:
 
 ```php
@@ -144,11 +147,17 @@ public function read(string $id, ?Cancellation $cancellation = null): CheckoutSe
 **Throws** `NotFoundError` on 404 — see below.
 
 **Only an open session is served.** Once it is paid, or once `expiresAt` has
-passed, this answers 404 exactly as an unknown id does, so a `NotFoundError`
-here is usually the ordinary end of a session's life rather than a mistake.
+passed, this answers 404, as an unknown id does, so a `NotFoundError` here is
+usually the ordinary end of a session's life rather than a mistake. The 404's
+body says which, on `$e->rawBody`:
 
-That 404 carries the session's own `return_url` beside the message whenever the
-session existed, which is enough to send the buyer onwards:
+| Key | Value |
+| --- | --- |
+| `code` | `already_paid`; `expired` (no payment recorded yet; it becomes `already_paid` if one is confirmed late); or `not_found` (unknown, or not a session of yours). |
+| `completed_at` | When it was paid (ISO 8601); null otherwise. |
+| `return_url` | The session's own when it exists, blank otherwise. |
+
+That is enough to send the buyer onwards:
 
 ```php
 use Suqo\Exception\NotFoundError;
@@ -156,7 +165,9 @@ use Suqo\Exception\NotFoundError;
 try {
     $detail = $suqo->checkoutSessions->read($publicId);
 } catch (NotFoundError $e) {
-    $returnUrl = is_array($e->rawBody) ? ($e->rawBody['return_url'] ?? '') : '';
+    $body = is_array($e->rawBody) ? $e->rawBody : [];
+    $paid = ($body['code'] ?? null) === 'already_paid';
+    $returnUrl = $body['return_url'] ?? '';
     // $e->getMessage() is the API's own sentence: "This checkout link is no
     // longer valid. Please start a new checkout to continue."
 }

@@ -7,8 +7,11 @@ namespace Suqo\Params;
 /**
  * Parameters for `notificationSettings->update()`
  * (`PATCH /configurations/notifications/`). Only what you set is sent, so
- * `new UpdateNotificationSettingsParams(buyerSmsNotificationsEnabled: false)` leaves
- * email notifications as they are.
+ * `new UpdateNotificationSettingsParams(buyerEmailNotificationsEnabled: false)` turns
+ * buyer emails off.
+ *
+ * `buyerSmsNotificationsEnabled` is deprecated: the API withdrew the SMS switch and
+ * ignores the field, so sending it changes nothing and throws nothing.
  */
 final class UpdateNotificationSettingsParams
 {
@@ -18,6 +21,7 @@ final class UpdateNotificationSettingsParams
      */
     public function __construct(
         public readonly ?bool $buyerEmailNotificationsEnabled = null,
+        /** @deprecated The API ignores the SMS switch; sending it changes nothing. */
         public readonly ?bool $buyerSmsNotificationsEnabled = null,
         public readonly array $extra = [],
     ) {

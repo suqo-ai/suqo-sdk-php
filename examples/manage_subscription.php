@@ -35,6 +35,7 @@ use Suqo\Exception\SuqoError;
 use Suqo\Exception\ValidationError;
 use Suqo\IntervalType;
 use Suqo\Model\PlanChangeQuote;
+use Suqo\Model\PlanSwitchPlan;
 use Suqo\Model\RenewalCoveredByCredit;
 use Suqo\Model\SubscriptionStatus;
 use Suqo\Params\PlanChangeParams;
@@ -68,11 +69,19 @@ function target(array $args): PlanChangeParams
         : $params;
 }
 
+/** The product, and its plan when the product is tiered. */
+function planLabel(?PlanSwitchPlan $plan): string
+{
+    $name = $plan?->name ?? '-';
+
+    return $plan?->planName === null ? $name : "{$name} ({$plan->planName})";
+}
+
 function showQuote(PlanChangeQuote $quote): void
 {
     echo 'change   ', $quote->type ?? '-', ' (', $quote->prorationMode ?? '-', ')', PHP_EOL;
-    echo 'from     ', $quote->currentPlan?->name ?? '-', ' ', $quote->currentPlan?->price ?? '-', ' NPR', PHP_EOL;
-    echo 'to       ', $quote->newPlan?->name ?? '-', ' ', $quote->newPlan?->price ?? '-', ' NPR', PHP_EOL;
+    echo 'from     ', planLabel($quote->currentPlan), ' ', $quote->currentPlan?->price ?? '-', ' NPR', PHP_EOL;
+    echo 'to       ', planLabel($quote->newPlan), ' ', $quote->newPlan?->price ?? '-', ' NPR', PHP_EOL;
     echo 'due      ', $quote->amountDue ?? 0, ' NPR', PHP_EOL;
     echo 'credit + ', $quote->creditAdded ?? '-', PHP_EOL;
     echo 'days +   ', $quote->daysAdded ?? 0, ', expires ', $quote->newExpiryDate ?? '-', PHP_EOL;

@@ -224,10 +224,13 @@ These carry bodies worth knowing:
   `expiry`, `after_three_days` or `after_seven_days`) and `scheduled_at` (a
   date). It is delivered at least once, so key on `subscription_id` and
   `reminder_type`.
+- **`checkout.failed`** reports one failed attempt, not the end of the session. The
+  buyer can retry the same checkout until it is paid or expires, so
+  `checkout.succeeded` may still follow for the same `session_id`.
 - **`subscription.plan_changed`** fires on every plan switch, immediate or
   scheduled. Its body has `subscription_id`, `previous_plan` and `new_plan`
-  (each `pbp_id`, `name`, `price` in whole NPR, `interval_type`,
-  `interval_count`, as `PlanSwitchPlan` reads them), `source` (the
+  (each `pbp_id`, `name`, `type`, `plan_name`, `price` in whole NPR,
+  `interval_type`, `interval_count`, as `PlanSwitchPlan` reads them), `source` (the
   `proration_mode` the change was requested with), `effective_date` (the real
   switch time; for a paid upgrade, when it was paid), `credit_added` and
   `credit_balance` (decimal strings) and `new_expiry_date`.
@@ -243,14 +246,17 @@ These carry bodies worth knowing:
   id), `account_id` (who owes it), `period` (`YYYY-MM`), `mode`, `amount` and
   `paid_amount` (decimal strings), `status` (`open` or `paid`) and `paid_at`
   (ISO 8601 in UTC, or null while open; `FeeInvoice::$paidAt` reads in Nepal
-  time, +05:45). It goes to the account that owes the invoice and, for an
-  invoice on a sub-seller link, to that link's parent too.
-- **`invoice.reminder`** goes out with SUQO's fee reminder email (two days
-  before the month ends, on the day, and three and seven days after). Its body
-  has `account_id`, `period` (`YYYY-MM`), `days_from_month_end` (negative
-  before the month ends), `overdue` (true once past it), `amount_due` (a
-  decimal string) and `invoice_ids`. Only the account that owes the fees gets
-  it, and only for SUQO's live-mode invoices, so it never fires on the sandbox.
+  time, +05:45). It goes to the account that owes the invoice and, for a
+  sub-seller's invoice on your link, to you, the parent, too. SUQO's invoice for
+  the fees you collect from a sub-seller names you in `account_id` and goes to
+  you only.
+- **`invoice.reminder`** goes out with SUQO's fee reminder email on the
+  1st, 4th and 8th of the month, while SUQO's invoices are unpaid. Its body has
+  `account_id`, `period` (`YYYY-MM`), `days_from_month_end` (1, 4 or 8),
+  `overdue` (false only on the 1st, when the month's new invoice is among them),
+  `amount_due` (a decimal string) and `invoice_ids`. Only the account that owes
+  the fees gets it, and only for SUQO's live-mode invoices, so it never fires on
+  the sandbox.
 
 ```php
 use Suqo\Model\WebhookEvent;

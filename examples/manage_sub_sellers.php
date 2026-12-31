@@ -15,7 +15,7 @@ declare(strict_types=1);
  *   act <usr_id>                           act as it: list its customers
  *   mdr <usr_id>                           your MDR on its BYOP payments
  *   set-mdr <usr_id> [<percent|fixed>] <value>
- *                                          set that MDR; the type must match its SUQO fee type.
+ *                                          set that MDR; the type is yours to choose.
  *                                          Without a type only the value changes (a PATCH)
  *   clear-mdr <usr_id>                     remove the MDR
  *

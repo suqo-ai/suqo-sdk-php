@@ -44,6 +44,19 @@ $options = static function () use ($methods): string {
 };
 ?>
 
+<h2>Turn a method on or off <span class="muted">— <code>byop-&gt;updatePaymentMethod()</code></span></h2>
+<div class="panel">
+    <form method="post" action="/byop/status">
+        <?= csrfField() ?>
+        <div class="row">
+            <div><label for="s_type">payment method</label><select id="s_type" name="payment_type_id"><?= $options() ?></select></div>
+            <div><label for="is_active">is_active</label><select id="is_active" name="is_active"><option value="true">true — on at checkout</option><option value="false">false — off</option></select></div>
+        </div>
+        <div class="actions"><button type="submit">Update</button></div>
+    </form>
+    <p class="muted" style="margin-bottom:0">Refused before the method's credentials are saved, or when it would leave no method on once you have a verified one. Reordering stays on the dashboard.</p>
+</div>
+
 <h2>Gateway credentials <span class="muted">— <code>byop-&gt;updateCredentials()</code></span></h2>
 <div class="panel">
     <form method="post" action="/byop/credentials">

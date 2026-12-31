@@ -215,8 +215,8 @@ final class SubSellers extends AbstractResource
      * PATCH sub-sellers/{user_public_id}/mdr — set, change or clear your MDR
      * on one sub-seller's BYOP payments. Only the fields you set are sent.
      *
-     * The type must match the SUQO fee type on that sub-seller, a percent is at
-     * most 100, and the saved MDR has both fields set or both null
+     * The type doesn't have to match the SUQO fee's. A percent is at most 100,
+     * the value isn't converted when only the type changes, and the saved MDR has both fields set or both null
      * ({@see UpdateSubSellerMdrParams::clear()}). A refusal throws
      * {@see \Suqo\Exception\ValidationError}: keyed on `mdr_type` or
      * `mdr_value`, or under `non_field_errors` for the pair and 100% rules.

@@ -9,7 +9,7 @@ declare(strict_types=1);
 /** @var string|null $id */
 ?>
 <h1>Checkout sessions</h1>
-<p class="lede">One payment for up to ten billing periods, or for lines you price yourself. The one rate-limited endpoint — 20 a minute — and a write, so the SDK never retries it for you.</p>
+<p class="lede">One payment for up to ten billing periods, or for lines you price yourself. Rate limited — 20 a minute by default — and a write, so the SDK never retries it for you.</p>
 
 <?php require __DIR__ . '/_error.php'; ?>
 
@@ -90,7 +90,7 @@ declare(strict_types=1);
                 <input id="item_interval_count" name="item_interval_count" type="number" min="0" value="0">
             </div>
             <div>
-                <label for="item_discount_amount">discount_amount <span class="muted">— optional</span></label>
+                <label for="item_discount_amount">discount_amount <span class="muted">— optional; amount minus this is at least 50</span></label>
                 <input id="item_discount_amount" name="item_discount_amount" placeholder="500.00">
             </div>
         </div>
@@ -107,5 +107,5 @@ declare(strict_types=1);
         </div>
         <button type="submit">Read</button>
     </form>
-    <p class="muted" style="margin-bottom:0">A paid or expired session answers 404 — that is the ordinary end of its life, and the error body carries the session's own <code>return_url</code>.</p>
+    <p class="muted" style="margin-bottom:0">A paid or expired session answers 404 — that is the ordinary end of its life, and the error body's <code>code</code> says which (<code>already_paid</code>, <code>expired</code> or <code>not_found</code>), beside <code>completed_at</code> and the session's own <code>return_url</code>.</p>
 </div>

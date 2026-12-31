@@ -136,9 +136,9 @@ exactly like this.
 Two places where a 404 is routine rather than a mistake:
 
 - `checkoutSessions->read()` serves a session only while it is **open**. Once it
-  is paid, or once `expires_at` has passed, it answers 404 — and that body
-  carries the session's own `return_url` beside `detail` whenever the session
-  existed:
+  is paid, or once `expires_at` has passed, it answers 404. That body says which
+  in `code` (`already_paid`, `expired` or `not_found`), beside `completed_at` and
+  the session's own `return_url`, blank when no such session is yours:
 
   ```php
   $returnUrl = is_array($e->rawBody) ? ($e->rawBody['return_url'] ?? '') : '';
@@ -159,10 +159,22 @@ Retried automatically on a `GET` (up to `maxRetries`), and `retryAfter` is honou
 by the retry policy, capped at 60 s. If it still surfaces, you have exhausted the
 retries; back off using `$e->retryAfter` when it is non-null.
 
-`checkoutSessions->create()` is the one rate-limited endpoint on the partner API
-— 20 sessions a minute per account by default. It is a **write**, so it is not
-retried for you: a blind resend would open a second session. The message names
-the wait, and `retryAfter` carries it in seconds.
+These calls have a default limit, per account:
+
+| Call | Default limit |
+| --- | --- |
+| `checkoutSessions->create()` and `subscriptions->renew()` | 20 a minute, shared |
+| `byop->updatePaymentMethod()`, `updateCredentials()` and `updateFee()` | 10 a minute, shared |
+| `webhooks->testDelivery()` | 10 a minute |
+| `subSellers->register()`, `requestConsent()` and `resubmitKyc()` | 10 an hour, shared |
+| `subSellers->verifyConsent()` | 20 an hour |
+
+`bankAccounts->sendOtp()` and `update()` are throttled too. The figures are
+be-suqo's defaults (`root/settings.py`, `THROTTLE_RATE_…`) and can change
+server-side.
+
+They are all **writes**, so none is retried for you: a blind resend could act
+twice. The message names the wait, and `retryAfter` carries it in seconds.
 
 ### `ServerError` — 5xx, and anything unmapped
 

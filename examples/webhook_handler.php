@@ -53,7 +53,7 @@ switch (WebhookEvent::parse($event['event'] ?? null)) {
         note(
             'subscription %s switched to %s on %s, credit balance %s',
             $event['subscription_id'] ?? null,
-            $event['new_plan']['name'] ?? null,
+            $event['new_plan']['plan_name'] ?? $event['new_plan']['name'] ?? null,
             $event['effective_date'] ?? null,
             $event['credit_balance'] ?? null,
         );

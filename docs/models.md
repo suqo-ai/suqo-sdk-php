@@ -132,7 +132,7 @@ properties and `toArray()`.
 | `RenewalCoveredByCredit` | `code` (`covered_by_credit`, the `CODE` constant), `detail`, `coveredByCredit` (`?CoveredByCredit`). What `subscriptions->renew()` returns instead of a `CheckoutSession` when renewal credit pays it all |
 | `CheckoutSessionProration` | `type`, `basis`, `currentDailyRate`, `newDailyRate`, `remainingDays` / `amountDue` / `daysAdded` (`?int`), `creditAdded`, `newExpiryDate` |
 | `PlanSwitch` | `oldPlan`, `newPlan` (`?PlanSwitchPlan`) |
-| `PlanSwitchPlan` | `pbpId`, `name`, `price` (`?int`, whole NPR), `intervalType`, `intervalCount` (`?int`) |
+| `PlanSwitchPlan` | `pbpId`, `name` (the product's), `type` (`simple` or `tiered`), `planName` (`tiered` products only), `price` (`?int`, whole NPR), `intervalType`, `intervalCount` (`?int`) |
 | `CoveredByCredit` | `today`, `autoRenewsOn`, `coveredUntil`, `planName`, `intervalLabel`, `currency`, `renewalPrice`, `youPay`, `creditLeft` |
 | `CheckoutSessionDetail` | `publicId`, `lineItems` (`array`, as it arrived), `customerId`, `sellerDetails` (`?CheckoutSeller`), `returnUrl`, `expiresAt`, `completedAt`, `isExpired` (`?bool`), `reason`, `proration` (`?CheckoutSessionProration`), `planSwitch` (`?PlanSwitch`) |
 | `CheckoutSeller` | `id`, `phone`, `businessLogo`, `businessName` |
@@ -147,7 +147,7 @@ properties and `toArray()`.
 | `FeeInvoice` | `number`, `issuer` (a `usr_…` id, or `suqo`), `payer` (a `usr_…` id), `period` (`Y-m-d`), `mode` (`live` or `test`), `amount`, `paidAmount`, `paidAt`, `status` (`open` or `paid`) |
 | `SubSellerConsent` | `consentId` (a `con_…` id), `detail` (`string`, non-null) |
 | `SubSellerRegistration` | `result` (`SubSellerRegistration::CREATED` or `::CONSENT_REQUESTED`, SDK values), `subSeller` (`?SubSeller`), `consentId`, `detail` |
-| `NotificationSettings` | `buyerEmailNotificationsEnabled`, `buyerSmsNotificationsEnabled` (`?bool`) |
+| `NotificationSettings` | `buyerEmailNotificationsEnabled` (`?bool`), `buyerSmsNotificationsEnabled` (deprecated, always `null`) |
 | `Payout` | `payoutId` (a `PYT-…` public id), `status`, `amount`, `providerCharge`, `suqoPlatformFee`, `smsCharge`, `netAmount`, `requestedDate`, `paidDate`, `receiptUrl` |
 | `BankAccount` | `id` (`?string`, a `bnkac_…` public id; an `?int` before 2.0.0), `bankName`, `accountName`, `branch`, `accountNumberMasked`, `verifiedAt`, `createdAt`, `updatedAt` |
 | `PaymentMethod` | `companyId`, `paymentTypeId`, `paymentType`, `alias`, `logo`, `order` (`?int`), `isActive` / `isConfigured` / `isVerified` (`?bool`), `fee` |
@@ -525,7 +525,7 @@ The body of `subSellers->updateMdr()`. A `PATCH`, so only what you set is sent
 
 ```php
 new UpdateSubSellerMdrParams(
-    ?string $mdrType = null,    // percent or fixed — must match the sub-seller's SUQO fee type
+    ?string $mdrType = null,    // percent or fixed, whatever type the SUQO fee is
     ?string $mdrValue = null,   // decimal string, 0 or more; a percent is at most 100
     array $extra = [],
 );
@@ -543,6 +543,11 @@ letters); keep it a string so leading zeros survive.
 
 `code` (`int`, required, sent on every call) plus optional `bankName`,
 `accountName`, `accountNumber`, `branch` — only what you set is sent.
+
+### `UpdateByopPaymentMethodParams`
+
+`isActive` (`bool`, required, always sent) — `true` turns the method on at
+checkout, `false` turns it off.
 
 ### `ByopCredentialsParams`
 
@@ -589,8 +594,8 @@ content type comes from the extension (`pdf`, `png`, `jpg`/`jpeg`, `webp`), else
 
 ### `UpdateNotificationSettingsParams`
 
-`buyerEmailNotificationsEnabled`, `buyerSmsNotificationsEnabled` (`?bool`). Only
-what you set is sent.
+`buyerEmailNotificationsEnabled` (`?bool`). Only what you set is sent.
+`buyerSmsNotificationsEnabled` is deprecated: the API ignores it.
 
 ### Inspecting what will be sent
 

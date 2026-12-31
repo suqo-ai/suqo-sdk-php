@@ -12,7 +12,7 @@ use Suqo\Tests\Support\MockHttpClient;
 use Suqo\Tests\Support\TransportTestCase;
 
 /**
- * Fee invoices — `GET /fee-invoices/`.
+ * Fee invoices — `GET /fees/invoices/`.
  */
 final class FeeInvoicesTest extends TransportTestCase
 {
@@ -22,7 +22,7 @@ final class FeeInvoicesTest extends TransportTestCase
 
         (new FeeInvoices($this->transport($client)))->list(page: 2, pageSize: 10);
 
-        self::assertStringContainsString('/api/v1/fee-invoices/?page=2&page_size=10', $client->lastRequest()->url);
+        self::assertStringContainsString('/api/v1/fees/invoices/?page=2&page_size=10', $client->lastRequest()->url);
     }
 
     public function testListIsAGet(): void

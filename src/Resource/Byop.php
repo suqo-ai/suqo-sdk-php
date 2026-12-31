@@ -11,13 +11,14 @@ use Suqo\Model\DetailResponse;
 use Suqo\Model\PaymentMethod;
 use Suqo\Params\ByopCredentialsParams;
 use Suqo\Params\ByopFeeParams;
+use Suqo\Params\UpdateByopPaymentMethodParams;
 
 /**
  * Bring-your-own-payment — openapi's `byop_*` operations.
  *
  * On a BYOP account a payment method collects into your own gateway account.
  * {@see self::paymentMethods()} lists the methods and their `paymentTypeId`,
- * which the two writes take. Switching an account to BYOP is done by SUQO, not
+ * which the three writes take. Switching an account to BYOP is done by SUQO, not
  * through this API: the writes answer 403 until it is.
  */
 final class Byop extends AbstractResource
@@ -46,6 +47,37 @@ final class Byop extends AbstractResource
             static fn (array $record): PaymentMethod => PaymentMethod::fromWire($record),
             self::bareList($response->body),
         );
+    }
+
+    /**
+     * PATCH byop/payment-methods/{id} — turn one payment method on or off at
+     * checkout. It keeps its place in the order; reordering stays on the
+     * dashboard.
+     *
+     * Refused with a {@see \Suqo\Exception\ValidationError} on `is_active`
+     * when it is turned on before its credentials are saved, or when turning it
+     * off would leave no method on once you have a verified one.
+     *
+     * @param string $paymentTypeId The `paymentTypeId` (UUID) from {@see self::paymentMethods()}.
+     *
+     * @return PaymentMethod The method's updated row.
+     *
+     * @throws \Suqo\Exception\SuqoError
+     */
+    public function updatePaymentMethod(
+        string $paymentTypeId,
+        UpdateByopPaymentMethodParams $params,
+        ?Cancellation $cancellation = null,
+    ): PaymentMethod {
+        $response = $this->transport->request(
+            'PATCH',
+            Endpoints::byopPaymentMethod($paymentTypeId),
+            $params->toWire(),
+            [],
+            $cancellation,
+        );
+
+        return PaymentMethod::fromWire($response->object());
     }
 
     /**

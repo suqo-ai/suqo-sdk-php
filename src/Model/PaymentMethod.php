@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace Suqo\Model;
 
 /**
- * One of your account's payment methods, as `byop->paymentMethods()` lists it.
+ * One of your account's payment methods, as `byop->paymentMethods()` lists it
+ * and `byop->updatePaymentMethod()` answers with it.
  *
- * `paymentTypeId` (a UUID) is the id `byop->updateCredentials()` and
- * `byop->updateFee()` take. `fee` is a percent as a decimal string: on BYOP your
+ * `paymentTypeId` (a UUID) is the id `byop->updatePaymentMethod()`,
+ * `byop->updateCredentials()` and `byop->updateFee()` take. `fee` is a percent as a decimal string: on BYOP your
  * own processing fee (`0.00` when unset), `null` for gateways that report their
  * fee on each payment (Khalti, NPS) and for cash.
  *

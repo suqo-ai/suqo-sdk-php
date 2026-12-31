@@ -419,7 +419,7 @@ then calculates nothing, so `basis`, the daily rates, `remainingDays` and
 | Property | Type | Notes |
 | --- | --- | --- |
 | `type` | `?string` | `upgrade`, `downgrade` or `lateral` (same daily cost: nothing owed, expiry unchanged). |
-| `currentPlan` / `newPlan` | `?PlanSwitchPlan` | Both sides: `pbpId` (null for an inline price), `name`, `price` (one period today, whole NPR, offer applied, VAT inside), `intervalType`, `intervalCount`. |
+| `currentPlan` / `newPlan` | `?PlanSwitchPlan` | Both sides: `pbpId`, `name` (the product's), `type` (`simple` or `tiered`), `planName` (set only on a `tiered` product), `price` (one period today, whole NPR, offer applied, VAT inside), `intervalType`, `intervalCount`. `pbpId`, `type` and `planName` are null for an inline price. |
 | `basis` | `?string` | `last_payment`, or `current_price` when no payment record was found. Null for `next_billing_date`. |
 | `currentDailyRate` / `newDailyRate` | `?string` | Decimal strings, four places. Null for `next_billing_date`. |
 | `remainingDays` | `?int` | Days left on the current period. Null for `next_billing_date`. |

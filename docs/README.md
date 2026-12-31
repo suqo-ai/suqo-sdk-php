@@ -17,7 +17,7 @@ Everything is namespaced under `Suqo\`, PSR-4 from `src/`.
 | [checkout-sessions.md](checkout-sessions.md) | `Resource\CheckoutSessions` — `create`, `read` |
 | [payouts.md](payouts.md) | `Resource\Payouts` — `list`, `autoPaging`, `create`, `read` |
 | [bank-accounts.md](bank-accounts.md) | `Resource\BankAccounts` — `list`, `create`, `read`, `update`, `delete`, `sendOtp` |
-| [byop.md](byop.md) | `Resource\Byop` — `paymentMethods`, `updateCredentials`, `updateFee` |
+| [byop.md](byop.md) | `Resource\Byop` — `paymentMethods`, `updatePaymentMethod`, `updateCredentials`, `updateFee` |
 | [sub-sellers.md](sub-sellers.md) | `Resource\SubSellers` — `list`, `autoPaging`, `register`, `requestConsent`, `verifyConsent`, `resubmitKyc`, `retrieveMdr`, `updateMdr` |
 | [notification-settings.md](notification-settings.md) | `Resource\NotificationSettings` — `retrieve`, `update` |
 | [account.md](account.md) | `Resource\AccountDetails` — `retrieve` |
@@ -71,6 +71,7 @@ Everything callable, in one table.
 | `$suqo->bankAccounts->delete(…)` | `void` | [bank-accounts](bank-accounts.md#delete) |
 | `$suqo->bankAccounts->sendOtp(…)` | `DetailResponse` | [bank-accounts](bank-accounts.md#sendotp) |
 | `$suqo->byop->paymentMethods(…)` | `list<PaymentMethod>` | [byop](byop.md#paymentmethods) |
+| `$suqo->byop->updatePaymentMethod(…)` | `PaymentMethod` | [byop](byop.md#updatepaymentmethod) |
 | `$suqo->byop->updateCredentials(…)` | `DetailResponse` | [byop](byop.md#updatecredentials) |
 | `$suqo->byop->updateFee(…)` | `ByopFee` | [byop](byop.md#updatefee) |
 | `$suqo->subSellers->list(…)` | `Page<SubSeller>` | [sub-sellers](sub-sellers.md#list) |

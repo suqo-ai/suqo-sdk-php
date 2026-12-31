@@ -121,7 +121,7 @@ $statusLabel = $status instanceof \Suqo\Model\SubscriptionStatus ? $status->valu
                 <dt>days added</dt><dd><?= e($quote->daysAdded === null ? '—' : (string) $quote->daysAdded) ?></dd>
                 <dt>new expiry</dt><dd><?= e($quote->newExpiryDate ?? '—') ?></dd>
                 <dt>proration mode</dt><dd><?= e($quote->prorationMode ?? '—') ?></dd>
-                <dt>plans</dt><dd><?= e($quote->currentPlan?->name ?? '—') ?> (<?= e($quote->currentPlan?->price === null ? '—' : (string) $quote->currentPlan->price) ?>) → <?= e($quote->newPlan?->name ?? '—') ?> (<?= e($quote->newPlan?->price === null ? '—' : (string) $quote->newPlan->price) ?>)</dd>
+                <dt>plans</dt><dd><?= e($quote->currentPlan?->name ?? '—') ?><?= $quote->currentPlan?->planName === null ? '' : ' · ' . e($quote->currentPlan->planName) ?> (<?= e($quote->currentPlan?->price === null ? '—' : (string) $quote->currentPlan->price) ?>) → <?= e($quote->newPlan?->name ?? '—') ?><?= $quote->newPlan?->planName === null ? '' : ' · ' . e($quote->newPlan->planName) ?> (<?= e($quote->newPlan?->price === null ? '—' : (string) $quote->newPlan->price) ?>)</dd>
                 <dt>credit added</dt><dd><?= e($quote->creditAdded ?? '—') ?></dd>
                 <dt>effective</dt><dd><?= e($quote->effectiveDate ?? '— (when paid)') ?></dd>
                 <dt>renewal amount</dt><dd><?= e($quote->renewalAmount === null ? '—' : (string) $quote->renewalAmount) ?></dd>

@@ -45,7 +45,8 @@ final class CheckoutItem
      * @param int                  $intervalCount  1-1095 for `day`, 1-156 for `week`, 1-36 for
      *                                             `month`, 1-3 for `year`, and 0 — required —
      *                                             for `one_time`.
-     * @param string|null          $discountAmount A decimal string, or null for no discount.
+     * @param string|null          $discountAmount A decimal string, or null for no discount. Not
+     *                                             negative, and `$amount` minus this is at least 50.
      * @param array<string, mixed> $extra          Merged into the item under wire names, verbatim (N1).
      */
     public static function inline(

@@ -35,7 +35,7 @@ declare(strict_types=1);
         <tr><td><a href="/customers">Customers</a></td><td class="num">customers-&gt;list() / create() / update()</td></tr>
         <tr><td><a href="/payouts">Payouts</a></td><td class="num">payouts-&gt;list() / create() / read()</td></tr>
         <tr><td><a href="/bank-accounts">Bank accounts</a></td><td class="num">bankAccounts-&gt;list() / create() / read() / sendOtp() / update() / delete()</td></tr>
-        <tr><td><a href="/byop">BYOP</a></td><td class="num">byop-&gt;paymentMethods() / updateCredentials() / updateFee()</td></tr>
+        <tr><td><a href="/byop">BYOP</a></td><td class="num">byop-&gt;paymentMethods() / updatePaymentMethod() / updateCredentials() / updateFee()</td></tr>
         <tr><td><a href="/subscriptions">Subscriptions</a> (one record)</td><td class="num">subscriptions-&gt;cancelScheduledChange(); changePreview() / change() with withProrationMode()</td></tr>
         <tr><td><a href="/sub-sellers">Sub-sellers</a></td><td class="num">subSellers-&gt;autoPaging() / register() / requestConsent() / verifyConsent() / resubmitKyc() / retrieveMdr() / updateMdr(); withAccount()</td></tr>
         <tr><td><a href="/notifications">Notifications</a></td><td class="num">notificationSettings-&gt;retrieve() / update() — while acting as a sub-seller</td></tr>

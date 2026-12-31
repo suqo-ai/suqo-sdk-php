@@ -282,8 +282,8 @@ MDR. A partial update: only the fields you set are sent.
 
 The rules, all checked by the API on the MDR as it would be saved:
 
-- `mdrType` must match the SUQO fee type on that sub-seller (`percent` or
-  `fixed`).
+- `mdrType` is `percent` or `fixed`, whatever type the SUQO fee on that
+  sub-seller is. Changing the type doesn't convert the value, so send both.
 - Type and value are both set, with a value of 0 or more, or both `null`. So
   setting an MDR from nothing needs both fields; changing only the value of one
   already set needs just `mdrValue`.
@@ -294,10 +294,9 @@ A change applies to later payments; fees already recorded keep their MDR.
 **Returns** the `SubSellerMdr` as saved.
 
 **Throws** `SuqoConfigError` before any request when `params` sets nothing.
-`ValidationError` on 400 — keyed on `mdr_type` for a type that doesn't match or
-`mdr_value` for a negative value, or under `non_field_errors` for the pair and
-100% rules. Errors are otherwise as on [`retrieveMdr`](#retrievemdr). A write,
-so it is not retried.
+`ValidationError` on 400 — keyed on `mdr_value` for a negative value,
+or under `non_field_errors` for the pair and 100% rules. Errors are otherwise as
+on [`retrieveMdr`](#retrievemdr). A write, so it is not retried.
 
 ```php
 use Suqo\Params\UpdateSubSellerMdrParams;
