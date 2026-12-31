@@ -33,7 +33,7 @@ Stop it with Ctrl-C. Pick a different port by editing the command, not the code.
 | **Subscriptions** (`/subscriptions`) | `subscriptions->list()`, `cancel()`, `updateBillingCycle()`; status counts; the `client` → `customer` rename |
 | **Subscription** (`/subscriptions/view?id=…`) | `subscriptions->read()` (with `creditBalance` and any `scheduledChange`), `cancel()` / `resume()` / `renew()` on that one record (a renewal covered by credit opens no session), `changePreview()` / `change()` to a `pbp_id` or an inline price with an optional `withProrationMode()`, and `cancelScheduledChange()` |
 | **Create** (`/subscriptions/new`) | `subscriptions->create()`, showing the exact request body that went out |
-| **Checkout** (`/checkout`) | `checkoutSessions->create()` with either item shape, then `read()` straight back. The one rate-limited endpoint |
+| **Checkout** (`/checkout`) | `checkoutSessions->create()` with either item shape, then `read()` straight back. Rate limited: 20 a minute by default |
 | **Customers** (`/customers`) | `customers->list()`, `create()` (an upsert) and `update()`, with `null` vs `""` as a checkbox |
 | **Payouts** (`/payouts`) | `payouts->list()` page by page, `create()` (shows the refusal `code` on a 400), and `read()` by payout id |
 | **Bank accounts** (`/bank-accounts`) | `bankAccounts->list()`, `create()`, `read()`, `sendOtp()`, `update()` (verify with the emailed code, optionally editing) and `delete()` |

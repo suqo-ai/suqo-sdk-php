@@ -9,7 +9,7 @@ declare(strict_types=1);
 /** @var string|null $id */
 ?>
 <h1>Checkout sessions</h1>
-<p class="lede">One payment for up to ten billing periods, or for lines you price yourself. The one rate-limited endpoint — 20 a minute — and a write, so the SDK never retries it for you.</p>
+<p class="lede">One payment for up to ten billing periods, or for lines you price yourself. Rate limited — 20 a minute by default — and a write, so the SDK never retries it for you.</p>
 
 <?php require __DIR__ . '/_error.php'; ?>
 

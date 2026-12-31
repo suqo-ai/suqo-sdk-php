@@ -23,8 +23,8 @@ final class CheckoutSessions extends AbstractResource
     /**
      * POST checkout sessions.
      *
-     * This is the one rate-limited endpoint on the partner API: 20 sessions a
-     * minute per account by default, answered with a 429 — and so a
+     * Rate limited: 20 a minute per account by default, shared with
+     * `subscriptions->renew()`, answered with a 429 — and so a
      * {@see \Suqo\Exception\RateLimitError} whose `retryAfter` names the wait —
      * once exceeded. It is a write, so the SDK does not retry it for you
      * (§6, I6): back off and resend yourself.

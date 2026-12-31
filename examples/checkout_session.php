@@ -75,8 +75,8 @@ try {
 
     exit(1);
 } catch (RateLimitError $e) {
-    // The one rate-limited endpoint: 20 sessions a minute per account. It is a
-    // write, so the SDK does not retry it for you.
+    // 20 a minute per account by default. It is a write, so the SDK does not
+    // retry it for you.
     fwrite(STDERR, sprintf("rate limited; retry in %.0fs\n", $e->retryAfter ?? 1.0));
     exit(1);
 } catch (NotFoundError $e) {

@@ -95,9 +95,10 @@ same product — through different `pbp_id`s, say — only the last one is kept.
 
 The SDK sends `customer_id` only when you set it.
 
-### This is the one rate-limited endpoint
+### It is rate limited
 
-20 sessions a minute per account by default. Over that, the API answers 429 and
+20 a minute per account by default, shared with `subscriptions->renew()`. Other
+writes have their own limits: see [errors.md](errors.md#ratelimiterror--429). Over that, the API answers 429 and
 the SDK raises `RateLimitError` with `retryAfter` set from the response header:
 
 ```php

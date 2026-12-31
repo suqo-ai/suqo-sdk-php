@@ -281,7 +281,7 @@ final class CheckoutSessionsTest extends TransportTestCase
     }
 
     /**
-     * Create is the one rate-limited endpoint. It is a write, and writes are
+     * Create is rate limited. It is a write, and writes are
      * never retried (I6), so the 429 surfaces on the first attempt.
      */
     public function testTheRateLimitSurfacesWithoutRetrying(): void

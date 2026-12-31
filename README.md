@@ -439,8 +439,8 @@ the session opens.
 Reading a session back works only while it is open: once paid or expired it
 answers 404, carrying its own `return_url` in the error body.
 
-This is the one rate-limited endpoint — 20 sessions a minute per account by
-default — and, being a write, it is not retried for you.
+It is rate limited — 20 a minute per account by default — and, being a write, it
+is not retried for you. See [every limit](docs/errors.md#ratelimiterror--429).
 
 ## Managing webhooks
 
